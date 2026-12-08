@@ -375,10 +375,8 @@ sections:
 
   - title: "The Ringer"
     type: news
-    feeds:
-      - "https://www.theringer.com/rss/index.xml"
     google_news:
-      - "site:theringer.com"      # backup in case the feed address changes
+      - "site:theringer.com"      # The Ringer's own RSS address no longer works
     show_source: false
     exclude: *no_football_fantasy_gambling
     max_age_hours: 96
