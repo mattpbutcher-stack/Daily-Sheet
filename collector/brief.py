@@ -129,8 +129,6 @@ def _ask(model, payload_sections, token):
     }
     resp = net.post_json(ENDPOINT, body, headers={
         "Authorization": f"Bearer {token}",
-        "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
         "Content-Type": "application/json",
     })
     choice = (resp.get("choices") or [{}])[0]

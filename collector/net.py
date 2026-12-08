@@ -78,8 +78,8 @@ def post_json(url, payload, headers=None, timeout=90, retries=1):
     last_error = None
     for attempt in range(retries + 1):
         try:
-            r = _session().post(url, json=payload, headers=headers, timeout=timeout,
-                                allow_redirects=False)
+            # A plain request with only the caller's headers (no shared session defaults).
+            r = requests.post(url, data=json.dumps(payload), headers=headers, timeout=timeout)
         except requests.RequestException as e:
             last_error = FetchError(f"could not reach {_host(url)} ({e.__class__.__name__})")
         else:
