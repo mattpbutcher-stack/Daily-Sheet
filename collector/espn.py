@@ -149,6 +149,32 @@ def _tv(comp):
     return ", ".join(out[:2])
 
 
+def channels(comp):
+    """Every channel for a game: [{name, kind: tv|streaming|radio, market: national|home|away}]."""
+    out, seen = [], set()
+    for b in comp.get("geoBroadcasts") or []:
+        name = (b.get("media") or {}).get("shortName")
+        kind = ((b.get("type") or {}).get("shortName") or "TV").lower()
+        market = ((b.get("market") or {}).get("type") or "National").lower()
+        if name and (name, market) not in seen:
+            seen.add((name, market))
+            out.append({"name": name, "kind": "streaming" if "stream" in kind else ("radio" if "radio" in kind else "tv"),
+                        "market": market})
+    if not out:
+        for b in comp.get("broadcasts") or []:
+            market = (b.get("market") or "national").lower() if isinstance(b.get("market"), str) \
+                else ((b.get("market") or {}).get("type") or "national").lower()
+            names = list(b.get("names") or [])
+            if (b.get("media") or {}).get("shortName"):
+                names.append(b["media"]["shortName"])
+            for name in names:
+                if (name, market) not in seen:
+                    seen.add((name, market))
+                    stream = any(x in name.lower() for x in ("espn+", "peacock", "prime", "paramount+", "max", "apple tv", "netflix", "youtube"))
+                    out.append({"name": name, "kind": "streaming" if stream else "tv", "market": market})
+    return out
+
+
 def _link(ev, league):
     for l in ev.get("links") or []:
         rel = " ".join(l.get("rel") or []) + " " + (l.get("text") or "")
@@ -186,6 +212,7 @@ def normalize_game(ev, league, ranks=None):
         "away": sides.get("away") or {"name": "?", "id": "", "score": None, "winner": False, "rank": None, "record": None},
         "neutral": bool(comp.get("neutralSite")),
         "tv": _tv(comp),
+        "channels": channels(comp),
         "link": _link(ev, league),
         "note": (notes[0].get("headline") if notes else None),
     }

@@ -182,6 +182,12 @@ table.teams td.team { font-weight: bold; white-space: nowrap; }
 table.compact { font-size: 15px; }
 table.astro .small { font-size: 13px; }
 
+table.tv td.when { white-space: nowrap; width: 7.5em; }
+table.tv td.chan { font-size: 14.5px; }
+table.tv tr.mine td { font-weight: bold; }
+table.tv tr.mine .sub { font-weight: normal; }
+table.tv tr.live td.when { font-weight: bold; }
+
 table.games { table-layout: fixed; min-width: 620px; }
 table.games col.c-status { width: 7.5em; }
 table.games col.c-n { width: 3em; }

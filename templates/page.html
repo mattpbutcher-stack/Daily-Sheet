@@ -160,6 +160,26 @@
       </table></div>
     </details>
 
+  {# ---------- sports on TV #}
+  {% elif s.kind == 'tv' %}
+    {% if d.rows %}
+    <div class="scroll"><table class="grid tv">
+      <thead><tr><th class="l">Time</th><th class="l">Game</th><th class="l">Channel</th></tr></thead>
+      <tbody>
+      {% for r in d.rows %}
+      <tr class="{{ 'mine' if r.mine }}{{ ' live' if r.live }}">
+        <td class="l when">{{ r.time }}</td>
+        <td class="l">{% if r.link %}<a href="{{ r.link }}">{{ r.game }}</a>{% else %}{{ r.game }}{% endif %} <span class="sub">{{ r.league }}</span></td>
+        <td class="l chan">{{ r.channels }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    <p class="small">National TV, plus every game involving your teams (in bold). Times are Eastern.</p>
+    {% else %}
+    <p class="none">Nothing left on TV today.</p>
+    {% endif %}
+
   {# ---------- markets #}
   {% elif s.kind == 'markets' %}
     <div class="scroll"><table class="grid">

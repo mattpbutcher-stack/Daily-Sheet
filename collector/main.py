@@ -68,6 +68,8 @@ def describe(kind, d):
         return f"{sum(1 for r in rows if not r.get('error'))}/{len(rows)} loaded"
     if kind == "weather":
         return f"{len(d.get('places', []))} place(s)"
+    if kind == "tv":
+        return f"{len(d.get('rows', []))} games on TV"
     if kind == "on_this_day":
         return f"{len(d.get('events', []))} events"
     if kind == "astrology":
@@ -111,6 +113,12 @@ def main():
         s["_part"] = part
         s.setdefault("id", slug(s.get("title", s.get("type"))))
         sections_cfg.append(s)
+
+    # The TV schedule also lists every game of the teams in the team sections.
+    follow = [t for s in sections_cfg if s.get("type") == "teams" for t in s.get("teams") or []]
+    for s in sections_cfg:
+        if s.get("type") == "tv" and s.get("follow_my_teams", True):
+            s["_follow"] = follow
 
     previous = load_previous(cfg)
     built_at = fmt.now()

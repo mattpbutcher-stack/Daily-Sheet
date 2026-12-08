@@ -294,6 +294,69 @@ def _game_row(g):
             "link": g["link"], "neutral": g["neutral"], "note": g["note"] or ""}
 
 
+# ================================================================ sports on TV
+
+LEAGUE_NAMES = {"nba": "NBA", "wnba": "WNBA", "ncaam": "Men's college hoops",
+                "ncaaw": "Women's college hoops", "nhl": "NHL", "mlb": "MLB", "mls": "MLS",
+                "nwsl": "NWSL", "epl": "Premier League", "ucl": "Champions League"}
+
+
+def build_tv(sec):
+    """Today's games on national TV, plus every game involving a team you follow."""
+    leagues = sec.get("leagues") or ["nba", "ncaam", "nhl", "mlb", "mls", "wnba"]
+    streaming = bool(sec.get("include_streaming"))
+    follow_ids, notes = set(), []
+    for f in sec.get("_follow") or []:
+        try:
+            follow_ids.add((f["league"], str(espn.resolve_team(f["league"], f["team"])["id"])))
+        except Exception:  # noqa: BLE001 - the team sections report these
+            pass
+
+    rows, failures = [], 0
+    now = fmt.now()
+    for lg in leagues:
+        try:
+            games = espn.scoreboard(lg, fmt.today(), 50 if espn.is_college(lg) else None)
+        except Exception as e:  # noqa: BLE001
+            failures += 1
+            print(f"  [{sec.get('title')}] skipped {lg}: {e}")
+            continue
+        for g in games:
+            if g["state"] == "post" or not g["start"]:
+                continue
+            if g["state"] == "pre" and g["start"] < now - timedelta(hours=3):
+                continue
+            mine = (lg, g["home"]["id"]) in follow_ids or (lg, g["away"]["id"]) in follow_ids
+            chans = g.get("channels") or []
+            national = [c["name"] for c in chans if c["market"] == "national"
+                        and (c["kind"] == "tv" or (streaming and c["kind"] == "streaming"))]
+            if not national and not mine:
+                continue
+            shown = national if not mine else [c["name"] for c in chans if c["kind"] != "radio"]
+            a, h = g["away"], g["home"]
+            name = lambda t: (f"No. {t['rank']} " if t.get("rank") else "") + t["name"]
+            rows.append({
+                "_start": g["start"],
+                "time": (f"LIVE · {g['detail']}" if g["state"] == "in"
+                         else (fmt.clock(g["start"]) if g["time_valid"] else "TBA")),
+                "live": g["state"] == "in",
+                "game": f"{name(a)} {'vs.' if g['neutral'] else 'at'} {name(h)}",
+                "league": LEAGUE_NAMES.get(lg, lg.upper()),
+                "channels": ", ".join(dict.fromkeys(shown)) or "—",
+                "mine": mine,
+                "link": g["link"],
+            })
+    if failures and failures == len(leagues):
+        raise net.FetchError("ESPN schedules could not be reached")
+    rows.sort(key=lambda r: (not r["live"], r["_start"]))
+    for r in rows:
+        r.pop("_start")
+    cap = sec.get("max_items")
+    if cap:
+        rows = rows[:int(cap)]
+    return {"rows": rows}, notes
+
+
 # ================================================================ news
 
 def _google_news_url(query, hours):
@@ -514,6 +577,7 @@ def build_astrology(sec):
 
 
 BUILDERS = {
+    "tv": build_tv,
     "astrology": build_astrology,
     "weather": build_weather,
     "markets": build_markets,

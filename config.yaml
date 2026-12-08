@@ -16,13 +16,13 @@
 # =====================================================================
 
 title: "THE DAILY SHEET"
-dateline_place: "Cincinnati, Ohio"
+dateline_place: "Waynesville, Ohio"
 timezone: "America/New_York"      # every time on the page uses this zone
 auto_reload_minutes: 15           # an open page reloads itself this often (0 = never)
 
-# Headlines containing any of these words are dropped from the sports news
-# sections (Sports News, The Athletic, Defector). Edit this one list to change
-# all three. Words match whole words only, so "odds" won't hit "Hodds".
+# Headlines containing any of these words are dropped from the sections that
+# use this list (Sports News, The Athletic, Defector, The Ringer). Edit this
+# one list to change them all. Words match whole words only, so "odds" won't hit "Hodds".
 filters:
   no_football_fantasy_gambling: &no_football_fantasy_gambling
     # football
@@ -102,7 +102,8 @@ sections:
     days: 5
     alerts: true
     places:
-      - { name: "Cincinnati", lat: 39.1031, lon: -84.5120 }
+      - { name: "Waynesville", lat: 39.5298, lon: -84.0866 }
+      # - { name: "Cincinnati", lat: 39.1031, lon: -84.5120 }
 
   - title: "Your Stars"
     type: astrology
@@ -162,6 +163,7 @@ sections:
       - "\"Butler County\" OR \"Warren County\" OR \"Clermont County\" commissioners Ohio"
       - "Dayton city commission OR \"Montgomery County\" commissioners Ohio"
       - "\"Cincinnati Public Schools\" board"
+      - "Waynesville Ohio OR \"Wayne Local Schools\" OR Lebanon Ohio council"
     exclude: ["opinion |", "opinion:", "op-ed", "letters to the editor"]
     max_age_hours: 72
     max_items: 10
@@ -188,6 +190,13 @@ sections:
     highlight: ["Fed", "Federal Reserve", "S&P 500", "Nvidia", "earnings", "inflation", "jobs"]
     max_age_hours: 36
     max_items: 12
+
+  - title: "Naked Capitalism"
+    type: news
+    feeds:
+      - "https://www.nakedcapitalism.com/feed"
+    show_source: false
+    max_items: 8
 
   - title: "Tech & AI"
     type: news
@@ -219,8 +228,16 @@ sections:
       - { symbol: "TSLA",  name: "Tesla" }
 
   # ================================================================== SPORTS
-  - title: "Philadelphia"
+  - title: "On TV Today"
+    short: "On TV"
     part: "Sports"
+    type: tv
+    leagues: [nba, ncaam, ncaaw, nhl, mlb, mls, wnba]   # no football
+    follow_my_teams: true         # also list every game of the teams below, on any channel
+    include_streaming: false      # true = also list national streaming-only games (ESPN+, Peacock...)
+    max_items: 40
+
+  - title: "Philadelphia"
     type: teams
     teams:
       - { league: nfl, team: "Eagles" }
@@ -337,14 +354,46 @@ sections:
     highlight_first: true
     max_items: 12
 
+  # ================================================================= READING
+  - title: "The Sunday Long Read"
+    short: "Sunday Long Read"
+    part: "Reading"
+    type: news
+    feeds:
+      - "https://sundaylongread.com/feed"
+    show_source: false
+    show_summary: true
+    max_items: 6
+
   - title: "Defector"
     type: news
     feeds:
       - "https://defector.com/feed"
     show_source: false
     exclude: *no_football_fantasy_gambling
-    sort: newest
     max_items: 12
+
+  - title: "The Ringer"
+    type: news
+    feeds:
+      - "https://www.theringer.com/rss/index.xml"
+    google_news:
+      - "site:theringer.com"      # backup in case the feed address changes
+    show_source: false
+    exclude: *no_football_fantasy_gambling
+    max_age_hours: 96
+    max_items: 12
+
+  - title: "Columbia Journalism Review"
+    short: "CJR"
+    type: news
+    feeds:
+      - "https://www.cjr.org/feed"
+    google_news:
+      - "site:cjr.org"            # backup in case the feed address changes
+    show_source: false
+    max_age_hours: 168
+    max_items: 8
 
   # ---------------------------------------------------------- ANY OTHER PAGE
   # Pull headlines from any plain web page using CSS selectors. Example:
