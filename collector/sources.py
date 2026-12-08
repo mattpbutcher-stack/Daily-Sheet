@@ -314,6 +314,23 @@ def _title_key(title):
     return re.sub(r"[^a-z0-9]", "", title.lower())[:70]
 
 
+STOP = set("a an and are as at be by for from has have in into is it its new of on or over "
+           "says said the their this to up was what who why will with after about more than "
+           "how could would can not no".split())
+
+
+def _words(title):
+    return {w for w in re.findall(r"[a-z0-9']+", title.lower()) if w not in STOP and len(w) > 2}
+
+
+def _same_story(a, b):
+    """Two headlines about the same story (shared names and key words)."""
+    if not a or not b:
+        return False
+    shared = len(a & b)
+    return shared >= 4 and shared / min(len(a), len(b)) >= 0.6
+
+
 def _matches(text, words):
     t = text.lower()
     return any(w.lower() in t for w in words)
@@ -377,11 +394,15 @@ def build_news(sec):
             key = _title_key(title)
             if key in seen:
                 continue
+            words = _words(title)
+            if any(_same_story(words, i["_words"]) for i in items):
+                continue
             seen.add(key)
             items.append({
                 "title": title, "link": e.get("link"), "source": source,
                 "time": when, "summary": summary, "blurb": blurb[:160],
                 "bold": bool(highlight) and _matches(blob, highlight),
+                "_words": words,
             })
 
     epoch = datetime(1970, 1, 1, tzinfo=timezone.utc)
@@ -392,6 +413,7 @@ def build_news(sec):
     items = items[: int(sec.get("max_items", 15))]
     for i in items:
         i["when"] = fmt.news_when(i.pop("time"))
+        i.pop("_words", None)
     return {"items": items, "show_source": sec.get("show_source", True)}, notes
 
 

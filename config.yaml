@@ -85,7 +85,7 @@ sections:
     google_news:
       - "Congress"
       - "\"White House\""
-      - "\"Supreme Court\""
+      - "\"U.S. Supreme Court\" OR \"Supreme Court justices\""
       - "federal agencies OR \"executive order\" OR \"federal budget\""
     exclude: ["opinion |", "opinion:", "op-ed", "letters to the editor"]
     max_age_hours: 30
