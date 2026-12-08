@@ -122,7 +122,8 @@ def _chart(symbol):
         try:
             return net.get_json(
                 f"https://{host}.finance.yahoo.com/v8/finance/chart/{quote(symbol, safe='')}",
-                params={"range": "1y", "interval": "1d", "includePrePost": "false"})
+                params={"range": "1y", "interval": "1d", "includePrePost": "false"},
+                retries=0)
         except net.FetchError as e:
             last_error = e
     raise last_error
@@ -195,6 +196,11 @@ def build_markets(sec):
     # Yahoo limits bursts, so ask for one symbol at a time with a short pause.
     rows = []
     for item in items:
+        if len(rows) >= 2 and all("429" in (r.get("error") or "") for r in rows):
+            # Yahoo is turning this server away; don't keep knocking.
+            rows.append({"name": item.get("name") or item["symbol"], "symbol": item["symbol"],
+                         "error": rows[0]["error"]})
+            continue
         rows.append(one(item))
         time.sleep(1.0)
     bad = [r for r in rows if r.get("error")]
@@ -391,8 +397,8 @@ def build_on_this_day(sec):
     d = fmt.today()
     path = f"onthisday/all/{d.month:02d}/{d.day:02d}"
     data, err = None, None
-    for base in ("https://api.wikimedia.org/feed/v1/wikipedia/en/",
-                 "https://en.wikipedia.org/api/rest_v1/feed/"):
+    for base in ("https://en.wikipedia.org/api/rest_v1/feed/",
+                 "https://api.wikimedia.org/feed/v1/wikipedia/en/"):
         try:
             data = net.get_json(base + path)
             break
