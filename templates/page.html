@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% if reload_minutes %}
+<meta http-equiv="refresh" content="{{ reload_minutes * 60 }}">
+{% endif %}
+<title>{{ title }}</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a id="top"></a>
+
+<header class="masthead">
+  <h1>{{ title }}</h1>
+  {% if subtitle %}<div class="line">{{ subtitle }}</div>{% endif %}
+  <div class="line">{{ date_line | upper }}</div>
+  <div class="line small">UPDATED {{ updated_line | upper }}</div>
+</header>
+
+<nav class="index">
+  {% for s in sections %}
+  <a href="#{{ s.id }}">{{ s.title }}</a>
+  {% endfor %}
+</nav>
+
+{# ----------------------------------------------------------------- pieces #}
+
+{% macro side(t, home=false, neutral=false) -%}
+  {% if home %}<span class="at">{{ 'vs.' if neutral else 'at' }}</span> {% endif %}
+  {%- if t.rank %}<span class="rk">{{ t.rank }}</span> {% endif -%}
+  {{ t.name }}{% if t.record %} <span class="rec">({{ t.record }})</span>{% endif %}
+{%- endmacro %}
+
+{% macro games(days) %}
+  {% for day in days %}
+  <h3>{{ day.label }}</h3>
+  {% if day.games %}
+  <div class="scroll"><table class="grid games">
+    <colgroup><col class="c-status"><col><col class="c-n"><col><col class="c-n"><col class="c-tv"></colgroup>
+    {% for g in day.games %}
+    <tr class="{{ g.state }}">
+      <td class="status">{% if g.link %}<a href="{{ g.link }}">{{ g.status }}</a>{% else %}{{ g.status }}{% endif %}</td>
+      <td class="t{{ ' win' if g.away.winner }}">{{ side(g.away) }}</td>
+      <td class="n{{ ' win' if g.away.winner }}">{{ g.away.score }}</td>
+      <td class="t{{ ' win' if g.home.winner }}">{{ side(g.home, true, g.neutral) }}</td>
+      <td class="n{{ ' win' if g.home.winner }}">{{ g.home.score }}</td>
+      <td class="tv">{{ g.tv }}{% if g.note %}{{ ' · ' if g.tv }}{{ g.note }}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}
+  <p class="none">No games.</p>
+  {% endif %}
+  {% endfor %}
+{% endmacro %}
+
+{% macro table(cols, rows, caption=none) %}
+  <table class="grid compact">
+    {% if caption %}<caption>{{ caption }}</caption>{% endif %}
+    <thead><tr><th class="l">Team</th>{% for c in cols %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr><td class="l">{{ r.team }}</td>{% for v in r['values'] %}<td>{{ v }}</td>{% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% endmacro %}
+
+{# ----------------------------------------------------------------- sections #}
+
+{% for s in sections %}
+<section id="{{ s.id }}">
+  <h2>{{ s.title }} <a class="top" href="#top">top</a></h2>
+
+  {% if not s.data %}
+  <p class="note">This section could not be updated ({{ s.error }}). It will try again on the next run.</p>
+  {% else %}
+  {% if s.stale %}
+  <p class="note">Showing the copy from {{ s.stale }}; the latest update failed ({{ s.error }}).</p>
+  {% endif %}
+  {% set d = s.data %}
+
+  {# ---------- weather #}
+  {% if s.kind == 'weather' %}
+    {% for p in d.places %}
+    <p><b>{{ p.name }}.</b> Now {{ p.now }}</p>
+    {% for a in p.alerts %}
+    <p class="alert"><b>ALERT: {{ a.event }}</b> {{ a.until }} · <a href="{{ p.link }}">Details</a></p>
+    {% endfor %}
+    <div class="scroll"><table class="grid">
+      <thead><tr><th class="l">Day</th><th class="l">Forecast</th><th>High</th><th>Low</th><th>Precip.</th></tr></thead>
+      <tbody>
+      {% for r in p.rows %}
+      <tr><td class="l">{{ r.day }}</td><td class="l">{{ r.sky }}</td><td>{{ r.high }}</td><td>{{ r.low }}</td><td>{{ r.precip }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    <p class="small">{{ p.sun }} <a href="{{ p.link }}">Full forecast</a></p>
+    {% endfor %}
+
+  {# ---------- markets #}
+  {% elif s.kind == 'markets' %}
+    <div class="scroll"><table class="grid">
+      <thead><tr><th class="l">Name</th><th>Last</th><th>Change</th><th>%</th><th>1 Mo.</th><th>YTD</th><th>52-Wk Range</th></tr></thead>
+      <tbody>
+      {% for r in d.rows %}
+      {% if r.error %}
+      <tr><td class="l">{{ r.name }}</td><td colspan="6" class="l note">unavailable</td></tr>
+      {% else %}
+      <tr><td class="l"><a href="{{ r.link }}">{{ r.name }}</a></td><td>{{ r.last }}</td><td>{{ r.change }}</td><td>{{ r.pct }}</td><td>{{ r.month }}</td><td>{{ r.ytd }}</td><td class="range">{{ r.range }}</td></tr>
+      {% endif %}
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% if d.asof %}<p class="small">{{ d.asof }}</p>{% endif %}
+
+  {# ---------- one line per team #}
+  {% elif s.kind == 'teams' %}
+    <div class="scroll"><table class="grid teams">
+      <thead><tr><th class="l">Team</th><th class="l">Record</th><th class="l">Last</th><th class="l">Next</th></tr></thead>
+      <tbody>
+      {% for r in d.rows %}
+      {% if r.error %}
+      <tr><td class="l">{{ r.team }}</td><td colspan="3" class="l note">{{ r.error }}</td></tr>
+      {% else %}
+      <tr>
+        <td class="l team">{% if r.link %}<a href="{{ r.link }}">{{ r.team }}</a>{% else %}{{ r.team }}{% endif %}</td>
+        <td class="l">{{ r.record or '—' }}{% if r.standing %}<span class="sub">{{ r.standing }}</span>{% endif %}</td>
+        <td class="l">
+          {% if r.live %}
+            <b>NOW: <a href="{{ r.live.link }}">{{ r.live.text }}</a></b>
+            <span class="sub">{{ r.live.detail }}{% if r.live.tv %} · {{ r.live.tv }}{% endif %}</span>
+          {% elif r.last %}
+            <a href="{{ r.last.link }}">{{ r.last.text }}</a><span class="sub">{{ r.last.when }}</span>
+          {% else %}—{% endif %}
+        </td>
+        <td class="l">
+          {% if r.next %}
+            <a href="{{ r.next.link }}">{{ r.next.text }}</a>
+            <span class="sub">{{ r.next.when }}{% if r.next.tv %} · {{ r.next.tv }}{% endif %}</span>
+          {% else %}<span class="none">Nothing scheduled</span>{% endif %}
+        </td>
+      </tr>
+      {% endif %}
+      {% endfor %}
+      </tbody>
+    </table></div>
+
+  {# ---------- league: poll, standings, games #}
+  {% elif s.kind == 'league' %}
+    {% if d.poll %}
+      <p class="small">{{ d.poll.headline or d.poll.name }}{% if d.poll.released %} · released {{ d.poll.released }}{% endif %}</p>
+      {% set half = ((d.poll.rows | length) + 1) // 2 %}
+      <div class="pair">
+      {% for chunk in [d.poll.rows[:half], d.poll.rows[half:]] %}
+        <table class="grid compact">
+          <thead><tr><th class="l">#</th><th class="l">Team</th><th>Rec.</th><th>Prev.</th></tr></thead>
+          <tbody>
+          {% for r in chunk %}
+          <tr><td class="l">{{ r.rank }}</td><td class="l">{{ r.team }}{% if r.first %} <span class="rec">({{ r.first }})</span>{% endif %}</td><td>{{ r.record }}</td><td>{{ r.prev }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      {% endfor %}
+      </div>
+    {% endif %}
+    {% if d.standings %}
+      <div class="pair">
+      {% for g in d.standings %}
+        {{ table(g.columns, g.rows, g.name) }}
+      {% endfor %}
+      </div>
+    {% endif %}
+    {% if d.days %}{{ games(d.days) }}{% endif %}
+
+  {# ---------- headlines #}
+  {% elif s.kind == 'news' %}
+    {% if d['items'] %}
+    <ul class="news">
+      {% for i in d['items'] %}
+      <li{% if i.bold %} class="hi"{% endif %}>
+        <a href="{{ i.link }}">{{ i.title }}</a>
+        <span class="meta">— {% if d.show_source and i.source %}{{ i.source }}{{ ', ' if i.when }}{% endif %}{{ i.when }}</span>
+        {% if i.summary %}<div class="summary">{{ i.summary }}</div>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="none">No new stories.</p>
+    {% endif %}
+
+  {# ---------- history #}
+  {% elif s.kind == 'on_this_day' %}
+    <ul class="history">
+      {% for e in d.events %}
+      <li><b>{{ e.year }}</b> — {% if e.link %}<a href="{{ e.link }}">{{ e.text }}</a>{% else %}{{ e.text }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% if d.births %}
+    <p class="small"><b>Born on {{ d.date }}:</b>
+      {% for b in d.births %}{% if b.link %}<a href="{{ b.link }}">{{ b.text }}</a>{% else %}{{ b.text }}{% endif %} ({{ b.year }}){{ '; ' if not loop.last else '.' }}{% endfor %}
+    </p>
+    {% endif %}
+    {% if d.holidays %}
+    <p class="small"><b>Observed today:</b> {{ d.holidays | join('; ') }}.</p>
+    {% endif %}
+
+  {# ---------- any web page #}
+  {% elif s.kind == 'web' %}
+    <ul class="news">
+      {% for i in d['items'] %}
+      <li>{% if i.link %}<a href="{{ i.link }}">{{ i.title }}</a>{% else %}{{ i.title }}{% endif %}
+        {% for k in d.extra %}{% if i[k] %}<span class="meta"> — {{ i[k] }}</span>{% endif %}{% endfor %}
+      </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  {% endif %}
+
+  {% for n in s.notes %}
+  <p class="note">{{ n }}</p>
+  {% endfor %}
+</section>
+{% endfor %}
+
+<hr>
+<footer>
+  <p>Compiled automatically from ESPN, Yahoo Finance, Open-Meteo, the National Weather Service,
+  Wikipedia, Google News, The New York Times, The Athletic, CNBC and TechCrunch.
+  Scores and prices may be delayed. Headlines link to their publishers, and some require a subscription.</p>
+  {% if footer %}<p>{{ footer }}</p>{% endif %}
+</footer>
+</body>
+</html>

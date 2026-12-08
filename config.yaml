@@ -1,0 +1,217 @@
+# =====================================================================
+#  THE DAILY SHEET: settings
+#
+#  This one file controls what the page shows. Edit it on GitHub (the
+#  pencil icon), click "Commit changes", and the page rebuilds itself in
+#  a minute or two. Sections appear on the page in the order listed here.
+#
+#  Tips
+#   - Lines starting with # are notes and are ignored.
+#   - Keep the indentation (spaces, not tabs) exactly as you see it.
+#   - To hide a section without deleting it, add   hide: true   to it.
+#   - Every option is explained in README.md.
+# =====================================================================
+
+title: "THE DAILY SHEET"
+subtitle: ""                      # optional extra line under the title
+timezone: "America/New_York"      # every time on the page uses this zone
+auto_reload_minutes: 15           # an open page reloads itself this often (0 = never)
+
+sections:
+
+  # ------------------------------------------------------------- WEATHER
+  - title: "Weather"
+    type: weather
+    days: 5                       # days of forecast
+    alerts: true                  # National Weather Service warnings & advisories
+    places:
+      - { name: "Cincinnati", lat: 39.1031, lon: -84.5120 }
+      # - { name: "Philadelphia", lat: 39.9526, lon: -75.1652 }
+
+  # ------------------------------------------------------------- MARKETS
+  - title: "Markets"
+    type: markets
+    symbols:                      # any Yahoo Finance symbol works (^ = index)
+      - { symbol: "^GSPC", name: "S&P 500" }
+      - { symbol: "^VIX",  name: "VIX (volatility index)" }
+      - { symbol: "NVDA",  name: "Nvidia" }
+      - { symbol: "AAPL",  name: "Apple" }
+      - { symbol: "MSFT",  name: "Microsoft" }
+      - { symbol: "GOOGL", name: "Alphabet (Google)" }
+      - { symbol: "AMZN",  name: "Amazon" }
+      - { symbol: "META",  name: "Meta" }
+      - { symbol: "TSLA",  name: "Tesla" }
+      # - { symbol: "^IXIC", name: "Nasdaq Composite" }
+      # - { symbol: "^DJI",  name: "Dow Jones Industrial Average" }
+      # - { symbol: "AVGO",  name: "Broadcom" }
+
+  # ------------------------------------------------------------- PHILADELPHIA
+  # One line per team: last result, live score (if playing), next game.
+  - title: "Philadelphia"
+    type: teams
+    teams:
+      - { league: nfl, team: "Eagles" }
+      - { league: nba, team: "76ers" }
+      - { league: mlb, team: "Phillies" }
+      - { league: nhl, team: "Flyers" }
+      - { league: mls, team: "Philadelphia Union", label: "Union" }   # label = name shown on the page
+
+  # ------------------------------------------------------------- OHIO & CINCINNATI BASKETBALL
+  # Every Division I men's team in Ohio, plus Northern Kentucky (Cincinnati metro).
+  - title: "Ohio & Cincinnati Basketball"
+    type: teams
+    teams:
+      - { league: nba,   team: "Cavaliers" }
+      - { league: ncaam, team: "Cincinnati" }
+      - { league: ncaam, team: "Xavier" }
+      - { league: ncaam, team: "Ohio State" }
+      - { league: ncaam, team: "Dayton" }
+      - { league: ncaam, team: "Miami (OH)" }
+      - { league: ncaam, team: "Northern Kentucky" }
+      - { league: ncaam, team: "Wright State" }
+      - { league: ncaam, team: "Akron" }
+      - { league: ncaam, team: "Bowling Green" }
+      - { league: ncaam, team: "Cleveland State" }
+      - { league: ncaam, team: "Kent State" }
+      - { league: ncaam, team: "Ohio" }
+      - { league: ncaam, team: "Toledo" }
+      - { league: ncaam, team: "Youngstown State" }
+
+  # Women's teams: remove the  hide: true  line to show this section.
+  - title: "Ohio & Cincinnati Women's Basketball"
+    type: teams
+    hide: true
+    teams:
+      - { league: ncaaw, team: "Cincinnati" }
+      - { league: ncaaw, team: "Xavier" }
+      - { league: ncaaw, team: "Ohio State" }
+      - { league: ncaaw, team: "Dayton" }
+      - { league: ncaaw, team: "Miami (OH)" }
+      - { league: ncaaw, team: "Northern Kentucky" }
+      - { league: ncaaw, team: "Wright State" }
+      - { league: ncaaw, team: "Akron" }
+      - { league: ncaaw, team: "Bowling Green" }
+      - { league: ncaaw, team: "Cleveland State" }
+      - { league: ncaaw, team: "Kent State" }
+      - { league: ncaaw, team: "Ohio" }
+      - { league: ncaaw, team: "Toledo" }
+      - { league: ncaaw, team: "Youngstown State" }
+
+  # ------------------------------------------------------------- AP TOP 25
+  - title: "AP Top 25"
+    type: league
+    league: ncaam
+    poll: "AP Top 25"             # the poll table
+    ranked_only: true             # games list shows only games with a ranked team
+    days_back: 1                  # 1 = include yesterday
+    days_ahead: 0                 # 1 = include tomorrow
+
+  # ------------------------------------------------------------- CONFERENCES
+  # group = ESPN's conference number (list in README.md).
+  - title: "Big East"
+    type: league
+    league: ncaam
+    group: 4
+    standings: true
+    days_back: 1
+    days_ahead: 0
+
+  - title: "Big 12"
+    type: league
+    league: ncaam
+    group: 8
+    standings: true
+    days_back: 1
+    days_ahead: 0
+
+  - title: "MAC"
+    type: league
+    league: ncaam
+    group: 14
+    standings: true
+    days_back: 1
+    days_ahead: 0
+
+  # ------------------------------------------------------------- NBA
+  - title: "NBA"
+    type: league
+    league: nba
+    standings: true               # small East / West tables
+    days_back: 1
+    days_ahead: 0
+
+  # ------------------------------------------------------------- NEWS
+  # google_news = searches run on Google News; feeds = any RSS address.
+  # include / exclude = keep or drop headlines containing these words.
+  # highlight = show headlines containing these words in bold.
+  - title: "Tech & AI"
+    type: news
+    google_news:
+      - "artificial intelligence"
+      - "large language model OR LLM"
+      - "OpenAI OR Anthropic OR \"Google DeepMind\" OR \"Meta AI\" OR xAI"
+      - "AI chips OR data centers"
+    feeds:
+      - "https://techcrunch.com/category/artificial-intelligence/feed/"
+    exclude: ["sponsored", "deal alert", "coupon"]
+    highlight: ["OpenAI", "Anthropic", "Claude", "Gemini", "GPT", "Nvidia", "model"]
+    max_age_hours: 36
+    max_items: 15
+
+  - title: "Wall Street"
+    type: news
+    google_news:
+      - "Wall Street stocks"
+      - "Federal Reserve interest rates"
+      - "S&P 500 OR Nasdaq OR Dow"
+    feeds:
+      - "https://www.cnbc.com/id/10000664/device/rss/rss.html"   # CNBC Finance
+    exclude: ["sponsored", "best credit card", "mortgage rates today"]
+    highlight: ["Fed", "Federal Reserve", "S&P 500", "Nvidia", "earnings", "inflation", "jobs"]
+    max_age_hours: 36
+    max_items: 15
+
+  - title: "The New York Times"
+    type: news
+    feeds:
+      - "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"
+    sort: feed                    # keep the paper's own order (its biggest stories first)
+    show_source: false
+    max_items: 15
+
+  - title: "Cincinnati.com"
+    type: news
+    google_news:
+      - "site:cincinnati.com"
+    show_source: false
+    max_age_hours: 48
+    max_items: 15
+
+  - title: "The Athletic"
+    type: news
+    feeds:
+      - "https://www.nytimes.com/athletic/rss/news/"
+    show_source: false
+    highlight: ["Eagles", "76ers", "Sixers", "Phillies", "Flyers", "Philadelphia Union",
+                "Cavaliers", "Cavs", "Ohio State", "Buckeyes", "Xavier", "Cincinnati",
+                "Bearcats", "Dayton", "Big East", "Big 12", "Bengals", "Reds"]
+    max_items: 20
+
+  # ------------------------------------------------------------- ON THIS DAY
+  - title: "On This Day"
+    type: on_this_day
+    max_items: 8                  # historical events (from Wikipedia)
+    births: 3                     # notable birthdays (0 = none)
+    holidays: 0                   # observances (0 = none)
+
+  # ------------------------------------------------------------- ANY OTHER PAGE
+  # Pull headlines from any plain web page using CSS selectors. Example:
+  - title: "Hacker News"
+    type: web
+    hide: true
+    url: "https://news.ycombinator.com/"
+    item: "tr.athing"
+    fields:
+      title: "span.titleline > a"
+      link: "span.titleline > a@href"
+    max_items: 10

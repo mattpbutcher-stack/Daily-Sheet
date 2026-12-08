@@ -1,0 +1,121 @@
+/* The Daily Sheet: plain black-and-white, Times New Roman.
+   Change anything here; the page picks it up on the next build. */
+
+html { background: #fff; }
+
+body {
+  font-family: "Times New Roman", Times, serif;
+  color: #000;
+  background: #fff;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 28px 18px 60px;
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+a, a:visited { color: #000; text-decoration: underline; }
+a:hover { text-decoration: none; }
+
+/* ---------- masthead: big centered capitals, plain lines under it */
+.masthead { text-align: center; margin-bottom: 22px; }
+.masthead h1 {
+  font-size: 36px;
+  font-weight: bold;
+  letter-spacing: 0.03em;
+  margin: 0 0 6px;
+}
+.masthead .line { font-size: 15px; letter-spacing: 0.04em; margin-top: 2px; }
+
+/* ---------- index of sections: two centered columns of links */
+.index {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  justify-content: center;
+  column-gap: 72px;
+  row-gap: 7px;
+  margin: 0 auto 26px;
+  font-size: 18px;
+}
+
+hr { border: 0; border-top: 1px solid #000; margin: 26px 0; }
+
+/* ---------- sections */
+section { margin-top: 34px; }
+h2 {
+  font-size: 22px;
+  margin: 0 0 10px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid #000;
+}
+h2 .top { float: right; font-size: 13px; font-weight: normal; margin-top: 8px; }
+h3 { font-size: 16px; font-style: italic; font-weight: normal; margin: 16px 0 4px; }
+p { margin: 6px 0; }
+
+.small, .note, .none { font-size: 14px; }
+.note { font-style: italic; }
+.none { font-style: italic; }
+.alert { border: 1px solid #000; padding: 4px 8px; }
+
+/* ---------- tables */
+.scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table.grid { border-collapse: collapse; width: 100%; font-size: 16px; }
+table.grid caption { text-align: left; font-weight: bold; padding: 2px 0 4px; }
+table.grid th {
+  font-weight: bold;
+  text-align: right;
+  border-bottom: 1px solid #000;
+  padding: 3px 0 3px 12px;
+  white-space: nowrap;
+}
+table.grid td { text-align: right; padding: 3px 0 3px 12px; vertical-align: top; }
+table.grid th.l, table.grid td.l { text-align: left; padding-left: 0; padding-right: 12px; }
+table.grid tbody tr + tr td { border-top: 1px dotted #999; }
+table.grid td.range { white-space: nowrap; }
+
+table.teams td { padding-top: 5px; padding-bottom: 5px; }
+table.teams td.team { font-weight: bold; white-space: nowrap; }
+.sub { display: block; font-size: 14px; }
+
+/* side-by-side tables (East / West, poll halves) */
+.pair { display: flex; flex-wrap: wrap; gap: 8px 40px; margin-bottom: 6px; }
+.pair > table { flex: 1 1 320px; width: auto; max-width: 480px; }
+table.compact { font-size: 15px; }
+
+/* game lines */
+table.games { table-layout: fixed; min-width: 620px; }
+table.games col.c-status { width: 7.5em; }
+table.games col.c-n { width: 3em; }
+table.games col.c-tv { width: 9em; }
+table.games td { padding-top: 2px; padding-bottom: 2px; }
+table.games td.status { text-align: left; padding-left: 0; white-space: nowrap; }
+table.games td.t { text-align: left; }
+table.games td.n { padding-right: 14px; }
+table.games td.tv { font-size: 13px; text-align: left; }
+table.games tr.in td.status { font-weight: bold; }
+.win { font-weight: bold; }
+.at { font-style: italic; }
+.rk { font-size: 13px; }
+.rec { font-size: 13px; }
+
+/* ---------- headline lists */
+ul.news, ul.history { list-style: square; margin: 4px 0; padding-left: 20px; }
+ul.news li, ul.history li { margin: 4px 0; }
+ul.news li.hi > a { font-weight: bold; }
+.meta { font-size: 14px; white-space: nowrap; }
+.summary { font-size: 14px; margin-top: 1px; }
+
+footer { text-align: center; font-size: 13px; }
+
+@media (max-width: 560px) {
+  body { font-size: 16px; padding-top: 18px; }
+  .masthead h1 { font-size: 28px; }
+  .index { column-gap: 28px; font-size: 16px; }
+  table.grid { font-size: 14px; }
+  .meta { white-space: normal; }
+}
+
+@media print {
+  .index, h2 .top { display: none; }
+  a { text-decoration: none; }
+}

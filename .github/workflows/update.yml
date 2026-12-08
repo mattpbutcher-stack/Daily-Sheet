@@ -1,0 +1,61 @@
+name: Update the sheet
+
+on:
+  schedule:
+    # About every 15 minutes, around the clock. Times are in UTC.
+    # GitHub sometimes runs scheduled jobs a few minutes late when it is busy.
+    - cron: "4,19,34,49 * * * *"
+  workflow_dispatch:        # adds a "Run workflow" button on the Actions tab
+  push:
+    branches: [main]        # rebuild right away whenever you edit a file
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write            # used only by the keep-alive step below
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Collect everything and build the page
+        run: python -m collector.main
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+
+      - name: Keep the schedule alive
+        # GitHub pauses scheduled runs in public repositories after 60 days
+        # without a commit. Re-enabling the workflow resets that clock.
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/update.yml/enable"
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
