@@ -10,22 +10,49 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<a id="top"></a>
 
-<header class="masthead">
-  <h1>{{ title }}</h1>
-  {% if subtitle %}<div class="line">{{ subtitle }}</div>{% endif %}
-  <div class="line">{{ date_line | upper }}</div>
-  <div class="line small">UPDATED {{ updated_line | upper }}</div>
-</header>
-
-<nav class="index">
-  {% for s in sections %}
-  <a href="#{{ s.id }}">{{ s.title }}</a>
+{# ================================================= sticky navigation bar #}
+<nav class="bar" id="bar" aria-label="Parts of the paper">
+  <div class="row">
+    <a class="brand" href="#top">{{ title }}</a>
+    <div class="parts">
+      {% for p in parts %}<a href="#part-{{ p.id }}" data-part="{{ p.id }}">{{ p.name }}</a>{% endfor %}
+    </div>
+  </div>
+  {% for p in parts %}
+  <div class="sub" data-part="{{ p.id }}">
+    {% for s in p.sections %}<a href="#{{ s.id }}">{{ s.short }}</a>{% endfor %}
+  </div>
   {% endfor %}
 </nav>
 
-{# ----------------------------------------------------------------- pieces #}
+{# ================================================= masthead #}
+<header class="masthead" id="top">
+  <div class="title">{{ title }}</div>
+  <div class="dateline">
+    <span>{{ date_line }}</span>
+    {% if dateline_place %}<span>{{ dateline_place }}</span>{% endif %}
+    <span>Updated {{ updated_clock }}</span>
+  </div>
+</header>
+
+{% if quote %}
+<figure class="quote">
+  <blockquote>{% for line in quote.text.split(' / ') %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</blockquote>
+  <figcaption>— {{ quote.author }}, <cite>{{ quote.source }}</cite></figcaption>
+</figure>
+{% endif %}
+
+<nav class="contents" aria-label="In this issue">
+  {% for p in parts %}
+  <div class="col">
+    <a class="head" href="#part-{{ p.id }}">{{ p.name }}</a>
+    {% for s in p.sections %}<a href="#{{ s.id }}">{{ s.short }}</a>{% endfor %}
+  </div>
+  {% endfor %}
+</nav>
+
+{# ================================================= small pieces #}
 
 {% macro side(t, home=false, neutral=false) -%}
   {% if home %}<span class="at">{{ 'vs.' if neutral else 'at' }}</span> {% endif %}
@@ -56,23 +83,39 @@
   {% endfor %}
 {% endmacro %}
 
-{% macro table(cols, rows, caption=none) %}
+{% macro standings_table(g) %}
   <table class="grid compact">
-    {% if caption %}<caption>{{ caption }}</caption>{% endif %}
-    <thead><tr><th class="l">Team</th>{% for c in cols %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+    <caption>{{ g.name }}</caption>
+    <thead><tr><th class="l">Team</th>{% for c in g.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
     <tbody>
-    {% for r in rows %}
+    {% for r in g.rows %}
     <tr><td class="l">{{ r.team }}</td>{% for v in r['values'] %}<td>{{ v }}</td>{% endfor %}</tr>
     {% endfor %}
     </tbody>
   </table>
 {% endmacro %}
 
-{# ----------------------------------------------------------------- sections #}
+{# ================================================= the paper #}
 
-{% for s in sections %}
-<section id="{{ s.id }}">
-  <h2>{{ s.title }} <a class="top" href="#top">top</a></h2>
+<main>
+{% for p in parts %}
+<div class="part" id="part-{{ p.id }}"><span>{{ p.name }}</span></div>
+
+{% for s in p.sections %}
+<section id="{{ s.id }}" data-part="{{ p.id }}">
+  <h2>{{ s.title }}</h2>
+
+  {% if s.brief %}
+  <div class="brief">
+    <p class="lede">{{ s.brief.summary }}<sup class="mark">†</sup></p>
+    {% if s.brief.questions %}
+    <div class="consider">
+      <span class="label">To consider</span>
+      <ol>{% for q in s.brief.questions %}<li>{{ q }}</li>{% endfor %}</ol>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
 
   {% if not s.data %}
   <p class="note">This section could not be updated ({{ s.error }}). It will try again on the next run.</p>
@@ -84,21 +127,47 @@
 
   {# ---------- weather #}
   {% if s.kind == 'weather' %}
-    {% for p in d.places %}
-    <p><b>{{ p.name }}.</b> Now {{ p.now }}</p>
-    {% for a in p.alerts %}
-    <p class="alert"><b>ALERT: {{ a.event }}</b> {{ a.until }} · <a href="{{ p.link }}">Details</a></p>
+    {% for pl in d.places %}
+    <p><b>{{ pl.name }}.</b> Now {{ pl.now }}</p>
+    {% for a in pl.alerts %}
+    <p class="alert"><b>{{ a.event }}</b> {{ a.until }} · <a href="{{ pl.link }}">Details</a></p>
     {% endfor %}
     <div class="scroll"><table class="grid">
       <thead><tr><th class="l">Day</th><th class="l">Forecast</th><th>High</th><th>Low</th><th>Precip.</th></tr></thead>
       <tbody>
-      {% for r in p.rows %}
+      {% for r in pl.rows %}
       <tr><td class="l">{{ r.day }}</td><td class="l">{{ r.sky }}</td><td>{{ r.high }}</td><td>{{ r.low }}</td><td>{{ r.precip }}</td></tr>
       {% endfor %}
       </tbody>
     </table></div>
-    <p class="small">{{ p.sun }} <a href="{{ p.link }}">Full forecast</a></p>
+    <p class="small">{{ pl.sun }} · <a href="{{ pl.link }}">Full forecast</a></p>
     {% endfor %}
+
+  {# ---------- astrology #}
+  {% elif s.kind == 'astrology' %}
+    <p><b>{{ d.big3 }}.</b>{% if d.born %} <span class="small">{{ d.born }}.</span>{% endif %}</p>
+    <p>Today: {{ d.moon }}; {{ d.phase }}.{% if d.retrograde %} Retrograde: {{ d.retrograde | join(', ') }}.{% endif %}</p>
+    {% if d.aspects %}
+    <div class="scroll"><table class="grid compact astro">
+      <thead><tr><th class="l">Today's sky</th><th class="l"></th><th class="l">Your chart</th><th>Orb</th></tr></thead>
+      <tbody>
+      {% for a in d.aspects[:6] %}
+      <tr><td class="l">{{ a.transit }} <span class="small">({{ d.today[a.transit] }})</span></td><td class="l"><i>{{ a.aspect }}</i></td><td class="l">{{ a.natal }} <span class="small">({{ d.natal[a.natal] }})</span></td><td>{{ a.orb }}°</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% endif %}
+    <details>
+      <summary>Full birth chart and today's positions</summary>
+      <div class="scroll"><table class="grid compact">
+        <thead><tr><th class="l">Body</th><th class="l">At your birth</th><th class="l">Today</th></tr></thead>
+        <tbody>
+        {% for k, v in d.natal.items() %}
+        <tr><td class="l">{{ k }}</td><td class="l">{{ v }}</td><td class="l">{{ d.today.get(k, '') }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </details>
 
   {# ---------- markets #}
   {% elif s.kind == 'markets' %}
@@ -133,7 +202,7 @@
             <b>NOW: <a href="{{ r.live.link }}">{{ r.live.text }}</a></b>
             <span class="sub">{{ r.live.detail }}{% if r.live.tv %} · {{ r.live.tv }}{% endif %}</span>
           {% elif r.last %}
-            <a href="{{ r.last.link }}">{{ r.last.text }}</a><span class="sub">{{ r.last.when }}</span>
+            <a href="{{ r.last.link }}">{{ r.last.text }}</a> <span class="sub">{{ r.last.when }}</span>
           {% else %}—{% endif %}
         </td>
         <td class="l">
@@ -168,9 +237,7 @@
     {% endif %}
     {% if d.standings %}
       <div class="pair">
-      {% for g in d.standings %}
-        {{ table(g.columns, g.rows, g.name) }}
-      {% endfor %}
+      {% for g in d.standings %}{{ standings_table(g) }}{% endfor %}
       </div>
     {% endif %}
     {% if d.days %}{{ games(d.days) }}{% endif %}
@@ -182,7 +249,7 @@
       {% for i in d['items'] %}
       <li{% if i.bold %} class="hi"{% endif %}>
         <a href="{{ i.link }}">{{ i.title }}</a>
-        <span class="meta">— {% if d.show_source and i.source %}{{ i.source }}{{ ', ' if i.when }}{% endif %}{{ i.when }}</span>
+        <span class="meta">{% if d.show_source and i.source %}{{ i.source }}{{ ', ' if i.when }}{% endif %}{{ i.when }}</span>
         {% if i.summary %}<div class="summary">{{ i.summary }}</div>{% endif %}
       </li>
       {% endfor %}
@@ -195,7 +262,7 @@
   {% elif s.kind == 'on_this_day' %}
     <ul class="history">
       {% for e in d.events %}
-      <li><b>{{ e.year }}</b> — {% if e.link %}<a href="{{ e.link }}">{{ e.text }}</a>{% else %}{{ e.text }}{% endif %}</li>
+      <li><span class="year">{{ e.year }}</span> {% if e.link %}<a href="{{ e.link }}">{{ e.text }}</a>{% else %}{{ e.text }}{% endif %}</li>
       {% endfor %}
     </ul>
     {% if d.births %}
@@ -212,7 +279,7 @@
     <ul class="news">
       {% for i in d['items'] %}
       <li>{% if i.link %}<a href="{{ i.link }}">{{ i.title }}</a>{% else %}{{ i.title }}{% endif %}
-        {% for k in d.extra %}{% if i[k] %}<span class="meta"> — {{ i[k] }}</span>{% endif %}{% endfor %}
+        {% for k in d.extra %}{% if i[k] %}<span class="meta">{{ i[k] }}</span>{% endif %}{% endfor %}
       </li>
       {% endfor %}
     </ul>
@@ -225,13 +292,45 @@
   {% endfor %}
 </section>
 {% endfor %}
+{% endfor %}
+</main>
 
-<hr>
 <footer>
-  <p>Compiled automatically from ESPN, Yahoo Finance, Open-Meteo, the National Weather Service,
-  Wikipedia, Google News, The New York Times, The Athletic, CNBC and TechCrunch.
-  Scores and prices may be delayed. Headlines link to their publishers, and some require a subscription.</p>
+  <p><sup>†</sup> The summary and questions at the top of each section are written automatically by an
+  AI model from the items in that section, and refreshed every few hours. They can contain mistakes;
+  the items below them are the record. The horoscope is for reflection and fun.</p>
+  <p>Compiled from ESPN, Open-Meteo, the National Weather Service, Wikipedia, Google News,
+  The New York Times, The Athletic, CNBC and TechCrunch. Scores may be delayed. Headlines link to
+  their publishers, and some require a subscription.</p>
   {% if footer %}<p>{{ footer }}</p>{% endif %}
 </footer>
+
+<script>
+/* Sticky bar: show the paper's name once the masthead scrolls away, and
+   underline the part you're reading, with its sections listed below. */
+(function () {
+  var bar = document.getElementById('bar');
+  if (!bar || !('IntersectionObserver' in window)) return;
+  var links = {}, subs = {};
+  bar.querySelectorAll('.parts a').forEach(function (a) { links[a.dataset.part] = a; });
+  bar.querySelectorAll('.sub').forEach(function (d) { subs[d.dataset.part] = d; });
+  function activate(id) {
+    for (var k in links) {
+      links[k].classList.toggle('on', k === id);
+      if (subs[k]) subs[k].classList.toggle('on', k === id);
+    }
+  }
+  var seen = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) activate(e.target.dataset.part); });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  document.querySelectorAll('section[data-part]').forEach(function (s) { seen.observe(s); });
+  var mast = document.querySelector('.masthead');
+  new IntersectionObserver(function (entries) {
+    var away = !entries[0].isIntersecting;
+    bar.classList.toggle('scrolled', away);
+    if (!away) activate(null);
+  }).observe(mast);
+})();
+</script>
 </body>
 </html>

@@ -5,6 +5,7 @@ Run locally with:   python -m collector.main
 
 import json
 import os
+import random
 import re
 import shutil
 import sys
@@ -15,7 +16,7 @@ from pathlib import Path
 import yaml
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from . import fmt, net
+from . import brief, fmt, net
 from .sources import BUILDERS
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -69,7 +70,22 @@ def describe(kind, d):
         return f"{len(d.get('places', []))} place(s)"
     if kind == "on_this_day":
         return f"{len(d.get('events', []))} events"
+    if kind == "astrology":
+        return f"{d.get('big3', '')}; {len(d.get('aspects', []))} transits"
     return ""
+
+
+def quote_of_the_day(path):
+    """Pick today's quote: a fixed shuffle per year, so no repeats until the list runs out."""
+    if not path.exists():
+        return None
+    quotes = [q for q in (yaml.safe_load(path.read_text(encoding="utf-8")) or []) if q and q.get("text")]
+    if not quotes:
+        return None
+    day = fmt.today()
+    order = list(range(len(quotes)))
+    random.Random(day.year).shuffle(order)
+    return quotes[order[(day.timetuple().tm_yday - 1) % len(quotes)]]
 
 
 def run_section(sec):
@@ -85,9 +101,16 @@ def run_section(sec):
 def main():
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8")) or {}
     fmt.set_timezone(cfg.get("timezone", "America/New_York"))
-    sections_cfg = [s for s in (cfg.get("sections") or []) if s and not s.get("hide")]
-    for s in sections_cfg:
+    sections_cfg, part = [], ""
+    for s in cfg.get("sections") or []:
+        if not s:
+            continue
+        part = s.get("part", part)          # a section's part carries on to the ones after it
+        if s.get("hide"):
+            continue
+        s["_part"] = part
         s.setdefault("id", slug(s.get("title", s.get("type"))))
+        sections_cfg.append(s)
 
     previous = load_previous(cfg)
     built_at = fmt.now()
@@ -98,6 +121,7 @@ def main():
     sections, failures = [], 0
     for sec, fut in zip(sections_cfg, futures):
         out = {"id": sec["id"], "title": sec.get("title", sec["id"]), "kind": sec.get("type"),
+               "part": sec["_part"], "short": sec.get("short", sec.get("title", sec["id"])),
                "data": None, "notes": [], "error": None, "stale": None,
                "updated": fmt.stamp(built_at)}
         try:
@@ -118,11 +142,26 @@ def main():
             print(f"[failed] {out['title']}: {out['error']}" + ("  (showing last good copy)" if out["data"] else ""))
         sections.append(out)
 
+    try:
+        brief.add_briefs(cfg, sections, sections_cfg, previous)
+    except Exception as e:  # noqa: BLE001 - summaries are extra; never block the page
+        print(f"[briefs] skipped: {e}")
+
+    parts = []
+    for sec in sections:
+        if not parts or parts[-1]["name"] != sec["part"]:
+            parts.append({"name": sec["part"], "id": slug(sec["part"] or "main"), "sections": []})
+        parts[-1]["sections"].append(sec)
+
     page = {
         "title": cfg.get("title", "THE DAILY SHEET"),
+        "dateline_place": cfg.get("dateline_place", ""),
+        "quote": quote_of_the_day(ROOT / "quotes.yaml"),
+        "parts": parts,
         "subtitle": cfg.get("subtitle", ""),
         "date_line": fmt.long_date(fmt.today()),
         "updated_line": fmt.stamp(built_at),
+        "updated_clock": f"{fmt.clock(built_at)} {fmt.local(built_at).strftime('%Z')}",
         "generated_at": built_at.isoformat(),
         "reload_minutes": int(cfg.get("auto_reload_minutes", 0) or 0),
         "footer": cfg.get("footer", ""),

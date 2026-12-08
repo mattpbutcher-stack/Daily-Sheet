@@ -9,30 +9,151 @@
 #   - Lines starting with # are notes and are ignored.
 #   - Keep the indentation (spaces, not tabs) exactly as you see it.
 #   - To hide a section without deleting it, add   hide: true   to it.
+#   - `part:` starts a new part of the paper (Today, News, Sports...). The
+#     sections after it belong to that part until the next `part:`.
+#   - `short:` is the name used in the menu, if the title is long.
 #   - Every option is explained in README.md.
 # =====================================================================
 
 title: "THE DAILY SHEET"
-subtitle: ""                      # optional extra line under the title
+dateline_place: "Cincinnati, Ohio"
 timezone: "America/New_York"      # every time on the page uses this zone
 auto_reload_minutes: 15           # an open page reloads itself this often (0 = never)
 
+# The short summary and questions at the top of each section are written
+# by an AI model through GitHub Models (free, no key needed).
+briefs:
+  enabled: true
+  model: "openai/gpt-4.1-mini"
+  refresh_minutes: 120            # rewrite each summary at most this often
+  questions: 2                    # default number of questions per section
+
 sections:
 
-  # ------------------------------------------------------------- WEATHER
+  # =================================================================== TODAY
   - title: "Weather"
+    part: "Today"
     type: weather
-    days: 5                       # days of forecast
-    alerts: true                  # National Weather Service warnings & advisories
+    days: 5
+    alerts: true
+    questions: 0
     places:
       - { name: "Cincinnati", lat: 39.1031, lon: -84.5120 }
-      # - { name: "Philadelphia", lat: 39.9526, lon: -75.1652 }
 
-  # ------------------------------------------------------------- MARKETS
+  - title: "Your Stars"
+    type: astrology
+    birth:
+      label: "Born July 25, 2002, 1:02 p.m., Dayton, Ohio"
+      date: "2002-07-25"
+      time: "13:02"
+      timezone: "America/New_York"
+      lat: 39.7589
+      lon: -84.1916
+    questions: 2
+    brief_refresh_minutes: 360
+    brief_style: >-
+      Write the summary as today's horoscope for the reader, in the second
+      person, 3-4 sentences. Base it only on the transits, Moon phase and
+      retrogrades listed, naming two or three of the tightest by planet. Warm,
+      grounded and specific; no predictions of concrete events, no fatalism.
+      The questions should be gentle prompts for reflection that fit those
+      transits.
+
+  - title: "On This Day"
+    type: on_this_day
+    max_items: 8
+    births: 3
+    holidays: 0
+    brief_refresh_minutes: 720
+
+  # ==================================================================== NEWS
+  - title: "The New York Times"
+    short: "New York Times"
+    part: "News"
+    type: news
+    feeds:
+      - "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"
+    sort: feed                    # keep the paper's own order (biggest stories first)
+    show_source: false
+    max_items: 12
+
+  - title: "Washington"
+    type: news
+    google_news:
+      - "Congress"
+      - "\"White House\""
+      - "\"Supreme Court\""
+      - "federal agencies OR \"executive order\" OR \"federal budget\""
+    exclude: ["opinion |", "opinion:", "op-ed", "letters to the editor"]
+    max_age_hours: 30
+    max_items: 12
+
+  - title: "Ohio Statehouse"
+    type: news
+    google_news:
+      - "\"Ohio Statehouse\""
+      - "\"Ohio General Assembly\" OR \"Ohio Senate\" OR \"Ohio House\""
+      - "\"Ohio governor\" OR \"Governor of Ohio\""
+      - "\"Ohio Supreme Court\" OR \"Ohio attorney general\" OR \"Ohio secretary of state\""
+    exclude: ["opinion |", "opinion:", "op-ed", "letters to the editor"]
+    max_age_hours: 48
+    max_items: 10
+
+  - title: "Southwest Ohio Government"
+    short: "SW Ohio Government"
+    type: news
+    google_news:
+      - "\"Cincinnati City Council\" OR \"Cincinnati mayor\""
+      - "\"Hamilton County\" commissioners OR \"Hamilton County\" levy"
+      - "\"Butler County\" OR \"Warren County\" OR \"Clermont County\" commissioners Ohio"
+      - "Dayton city commission OR \"Montgomery County\" commissioners Ohio"
+      - "\"Cincinnati Public Schools\" board"
+    exclude: ["opinion |", "opinion:", "op-ed", "letters to the editor"]
+    max_age_hours: 72
+    max_items: 10
+
+  - title: "Cincinnati.com"
+    type: news
+    google_news:
+      - "site:cincinnati.com"
+    show_source: false
+    max_age_hours: 48
+    max_items: 10
+
+  # ================================================== BUSINESS & TECHNOLOGY
+  - title: "Wall Street"
+    part: "Business"
+    type: news
+    google_news:
+      - "Wall Street stocks"
+      - "Federal Reserve interest rates"
+      - "S&P 500 OR Nasdaq OR Dow"
+    feeds:
+      - "https://www.cnbc.com/id/10000664/device/rss/rss.html"   # CNBC Finance
+    exclude: ["sponsored", "best credit card", "mortgage rates today"]
+    highlight: ["Fed", "Federal Reserve", "S&P 500", "Nvidia", "earnings", "inflation", "jobs"]
+    max_age_hours: 36
+    max_items: 12
+
+  - title: "Tech & AI"
+    type: news
+    google_news:
+      - "artificial intelligence"
+      - "large language model OR LLM"
+      - "OpenAI OR Anthropic OR \"Google DeepMind\" OR \"Meta AI\" OR xAI"
+      - "AI chips OR data centers"
+    feeds:
+      - "https://techcrunch.com/category/artificial-intelligence/feed/"
+    exclude: ["sponsored", "deal alert", "coupon"]
+    highlight: ["OpenAI", "Anthropic", "Claude", "Gemini", "GPT", "Nvidia", "model"]
+    max_age_hours: 36
+    max_items: 12
+
+  # Hidden: Yahoo Finance refuses GitHub's servers. Needs a market-data key.
   - title: "Markets"
     type: markets
-    hide: true                    # Yahoo refuses GitHub's servers; needs a market-data key to turn back on
-    symbols:                      # any Yahoo Finance symbol works (^ = index)
+    hide: true
+    symbols:
       - { symbol: "^GSPC", name: "S&P 500" }
       - { symbol: "^VIX",  name: "VIX (volatility index)" }
       - { symbol: "NVDA",  name: "Nvidia" }
@@ -42,14 +163,13 @@ sections:
       - { symbol: "AMZN",  name: "Amazon" }
       - { symbol: "META",  name: "Meta" }
       - { symbol: "TSLA",  name: "Tesla" }
-      # - { symbol: "^IXIC", name: "Nasdaq Composite" }
-      # - { symbol: "^DJI",  name: "Dow Jones Industrial Average" }
-      # - { symbol: "AVGO",  name: "Broadcom" }
 
-  # ------------------------------------------------------------- PHILADELPHIA
-  # One line per team: last result, live score (if playing), next game.
+  # ================================================================== SPORTS
+  # Sports summaries get one question each.
   - title: "Philadelphia"
+    part: "Sports"
     type: teams
+    questions: 1
     teams:
       - { league: nfl, team: "Eagles" }
       - { league: nba, team: "76ers" }
@@ -57,10 +177,10 @@ sections:
       - { league: nhl, team: "Flyers" }
       - { league: mls, team: "Philadelphia Union", label: "Union" }   # label = name shown on the page
 
-  # ------------------------------------------------------------- OHIO & CINCINNATI BASKETBALL
-  # Every Division I men's team in Ohio, plus Northern Kentucky (Cincinnati metro).
   - title: "Ohio & Cincinnati Basketball"
+    short: "Ohio Basketball"
     type: teams
+    questions: 1
     teams:
       - { league: nba,   team: "Cavaliers" }
       - { league: ncaam, team: "Cincinnati" }
@@ -80,8 +200,10 @@ sections:
 
   # Women's teams: remove the  hide: true  line to show this section.
   - title: "Ohio & Cincinnati Women's Basketball"
+    short: "Ohio Women's Hoops"
     type: teams
     hide: true
+    questions: 1
     teams:
       - { league: ncaaw, team: "Cincinnati" }
       - { league: ncaaw, team: "Xavier" }
@@ -98,17 +220,15 @@ sections:
       - { league: ncaaw, team: "Toledo" }
       - { league: ncaaw, team: "Youngstown State" }
 
-  # ------------------------------------------------------------- AP TOP 25
   - title: "AP Top 25"
     type: league
     league: ncaam
-    poll: "AP Top 25"             # the poll table
+    poll: "AP Top 25"
     ranked_only: true             # games list shows only games with a ranked team
-    days_back: 1                  # 1 = include yesterday
-    days_ahead: 0                 # 1 = include tomorrow
+    days_back: 1
+    days_ahead: 0
+    questions: 1
 
-  # ------------------------------------------------------------- CONFERENCES
-  # group = ESPN's conference number (list in README.md).
   - title: "Big East"
     type: league
     league: ncaam
@@ -116,6 +236,7 @@ sections:
     standings: true
     days_back: 1
     days_ahead: 0
+    questions: 1
 
   - title: "Big 12"
     type: league
@@ -124,6 +245,7 @@ sections:
     standings: true
     days_back: 1
     days_ahead: 0
+    questions: 1
 
   - title: "MAC"
     type: league
@@ -132,61 +254,15 @@ sections:
     standings: true
     days_back: 1
     days_ahead: 0
+    questions: 1
 
-  # ------------------------------------------------------------- NBA
   - title: "NBA"
     type: league
     league: nba
-    standings: true               # small East / West tables
+    standings: true
     days_back: 1
     days_ahead: 0
-
-  # ------------------------------------------------------------- NEWS
-  # google_news = searches run on Google News; feeds = any RSS address.
-  # include / exclude = keep or drop headlines containing these words.
-  # highlight = show headlines containing these words in bold.
-  - title: "Tech & AI"
-    type: news
-    google_news:
-      - "artificial intelligence"
-      - "large language model OR LLM"
-      - "OpenAI OR Anthropic OR \"Google DeepMind\" OR \"Meta AI\" OR xAI"
-      - "AI chips OR data centers"
-    feeds:
-      - "https://techcrunch.com/category/artificial-intelligence/feed/"
-    exclude: ["sponsored", "deal alert", "coupon"]
-    highlight: ["OpenAI", "Anthropic", "Claude", "Gemini", "GPT", "Nvidia", "model"]
-    max_age_hours: 36
-    max_items: 15
-
-  - title: "Wall Street"
-    type: news
-    google_news:
-      - "Wall Street stocks"
-      - "Federal Reserve interest rates"
-      - "S&P 500 OR Nasdaq OR Dow"
-    feeds:
-      - "https://www.cnbc.com/id/10000664/device/rss/rss.html"   # CNBC Finance
-    exclude: ["sponsored", "best credit card", "mortgage rates today"]
-    highlight: ["Fed", "Federal Reserve", "S&P 500", "Nvidia", "earnings", "inflation", "jobs"]
-    max_age_hours: 36
-    max_items: 15
-
-  - title: "The New York Times"
-    type: news
-    feeds:
-      - "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"
-    sort: feed                    # keep the paper's own order (its biggest stories first)
-    show_source: false
-    max_items: 15
-
-  - title: "Cincinnati.com"
-    type: news
-    google_news:
-      - "site:cincinnati.com"
-    show_source: false
-    max_age_hours: 48
-    max_items: 15
+    questions: 1
 
   - title: "The Athletic"
     type: news
@@ -196,16 +272,11 @@ sections:
     highlight: ["Eagles", "76ers", "Sixers", "Phillies", "Flyers", "Philadelphia Union",
                 "Cavaliers", "Cavs", "Ohio State", "Buckeyes", "Xavier", "Cincinnati",
                 "Bearcats", "Dayton", "Big East", "Big 12", "Bengals", "Reds"]
-    max_items: 20
+    highlight_first: true
+    max_items: 12
+    questions: 1
 
-  # ------------------------------------------------------------- ON THIS DAY
-  - title: "On This Day"
-    type: on_this_day
-    max_items: 8                  # historical events (from Wikipedia)
-    births: 3                     # notable birthdays (0 = none)
-    holidays: 0                   # observances (0 = none)
-
-  # ------------------------------------------------------------- ANY OTHER PAGE
+  # ---------------------------------------------------------- ANY OTHER PAGE
   # Pull headlines from any plain web page using CSS selectors. Example:
   - title: "Hacker News"
     type: web

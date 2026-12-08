@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 import feedparser
 from bs4 import BeautifulSoup
 
-from . import espn, fmt, net
+from . import astro, espn, fmt, net
 
 
 # ================================================================ weather
@@ -365,7 +365,10 @@ def build_news(sec):
             when = datetime.fromtimestamp(calendar.timegm(t), timezone.utc) if t else None
             if cutoff and when and when < cutoff:
                 continue
-            summary = _clean(e.get("summary", ""), 220) if sec.get("show_summary") else ""
+            blurb = "" if kind == "google" else _clean(e.get("summary", ""), 220)
+            if blurb and _title_key(blurb).startswith(_title_key(title)[:40]):
+                blurb = ""            # some feeds just repeat the headline
+            summary = blurb if sec.get("show_summary") else ""
             blob = f"{title} {summary}"
             if include and not _matches(blob, include):
                 continue
@@ -377,7 +380,7 @@ def build_news(sec):
             seen.add(key)
             items.append({
                 "title": title, "link": e.get("link"), "source": source,
-                "time": when, "summary": summary,
+                "time": when, "summary": summary, "blurb": blurb[:160],
                 "bold": bool(highlight) and _matches(blob, highlight),
             })
 
@@ -456,7 +459,27 @@ def build_web(sec):
     return {"items": items, "extra": extra}, []
 
 
+# ================================================================ astrology
+
+def build_astrology(sec):
+    birth = sec["birth"]
+    natal = astro.natal_chart(birth)
+    sky = astro.today_sky(fmt.now(), natal, fmt.tz())
+    big3 = (f"Sun in {astro.sign_of(natal['Sun'])[0]}, Moon in {astro.sign_of(natal['Moon'])[0]}, "
+            f"{astro.sign_of(natal['Ascendant'])[0]} rising")
+    return {
+        "big3": big3,
+        "born": birth.get("label", ""),
+        "natal": {k: astro.fmt_pos(v) for k, v in natal.items()},
+        "today": sky["positions"],
+        "moon": sky["moon"], "phase": sky["phase"],
+        "retrograde": sky["retrograde"],
+        "aspects": sky["aspects"],
+    }, []
+
+
 BUILDERS = {
+    "astrology": build_astrology,
     "weather": build_weather,
     "markets": build_markets,
     "teams": build_teams,

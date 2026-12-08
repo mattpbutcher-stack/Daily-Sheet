@@ -73,6 +73,25 @@ def get(url, params=None, headers=None, timeout=20, retries=2):
     raise last_error
 
 
+def post_json(url, payload, headers=None, timeout=90, retries=1):
+    """POST JSON and return the JSON reply (not cached)."""
+    last_error = None
+    for attempt in range(retries + 1):
+        try:
+            r = _session().post(url, json=payload, headers=headers, timeout=timeout)
+        except requests.RequestException as e:
+            last_error = FetchError(f"could not reach {_host(url)} ({e.__class__.__name__})")
+        else:
+            if r.status_code < 400:
+                return r.json()
+            last_error = FetchError(f"{_host(url)} answered {r.status_code}: {r.text[:160]}")
+            if r.status_code not in (429, 500, 502, 503, 504):
+                raise last_error
+        if attempt < retries:
+            time.sleep(8)
+    raise last_error
+
+
 def get_json(url, params=None, headers=None, **kw):
     raw = get(url, params=params, headers=headers, **kw)
     try:

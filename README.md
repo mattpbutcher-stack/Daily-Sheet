@@ -53,11 +53,40 @@ Open `config.yaml` on GitHub, click the pencil icon, edit it, and click
 the order they're listed. To hide a section without deleting it, add
 `hide: true` to it.
 
+### Parts, menu names and the quote
+
+- `part: "Sports"` on a section starts a new part of the paper. The section
+  and every one after it belong to that part, until the next `part:`. Parts
+  appear in the sticky bar at the top and as columns in the contents.
+- `short:` is the name used in the menu when the title is long.
+- `dateline_place` is the place printed under the title.
+- `quotes.yaml` holds the daily quotes. Add, remove or edit any. The page
+  shows one a day, in a shuffled order that changes every year.
+
+### Summaries and questions
+
+The short summary and "To consider" questions at the top of each section are
+written by an AI model through GitHub Models. This is free and needs no key:
+the workflow's built-in token is enough. The model is given only the items
+in that section and told not to add anything else, but it can still make
+mistakes.
+
+- Under `briefs:` at the top of the file: `model`, `refresh_minutes` (how
+  often each summary is rewritten; the default is 120, which keeps you well
+  inside the free daily limit) and `questions` (the default number of
+  questions).
+- On any section: `questions:` (a number, where 0 means none),
+  `brief: false` (no summary at all), `brief_refresh_minutes` and
+  `brief_style` (extra instructions for that section only).
+- To turn them all off, set `enabled: false` under `briefs:`.
+- When the model can't be reached, the page shows the last summary it wrote.
+
 ### Section types
 
 | type          | shows |
 |---------------|-------|
 | `weather`     | Current conditions, a forecast table and National Weather Service alerts |
+| `astrology`   | Your Sun, Moon and rising signs, today's Moon and retrogrades, and today's tightest transits to your birth chart, with a daily reading |
 | `markets`     | Stocks and indexes: last price, day change, 1-month, year-to-date and 52-week range |
 | `teams`       | One line per team: record, last result, live score and next game |
 | `league`      | A league or conference: standings, a poll, and yesterday's/today's games |
@@ -69,6 +98,11 @@ the order they're listed. To hide a section without deleting it, add
 
 **weather**: `places` (a list of `{name, lat, lon}`), `days` (forecast
 length), `alerts` (true/false).
+
+**astrology**: `birth`, with `date` (YYYY-MM-DD), `time` (24-hour local
+time), `timezone`, `lat`, `lon` and an optional `label`. Planet positions are
+calculated with the PyEphem library (tropical zodiac). The reading is written
+by the summary model from those calculations.
 
 **markets**: `symbols` (a list of `{symbol, name}`). The symbols are Yahoo
 Finance's: `^GSPC` S&P 500, `^IXIC` Nasdaq, `^DJI` Dow, `^VIX` VIX, `^TNX`
@@ -175,6 +209,8 @@ minutes. Public repositories don't pay for these runs.
   delayed)
 - **Weather:** Open-Meteo, plus National Weather Service alerts
 - **History:** Wikipedia's "On this day" feed
+- **Astrology:** planet positions calculated with PyEphem
+- **Summaries and questions:** GitHub Models (free, rate-limited)
 - **Headlines:** The New York Times, The Athletic, TechCrunch and CNBC RSS
   feeds, plus Google News searches
 

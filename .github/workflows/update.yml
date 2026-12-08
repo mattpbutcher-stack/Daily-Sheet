@@ -13,6 +13,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  models: read              # lets the built-in token ask GitHub Models for the section summaries
   actions: write            # used only by the keep-alive step below
 
 concurrency:
@@ -35,6 +36,8 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Collect everything and build the page
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: python -m collector.main
 
       - uses: actions/upload-pages-artifact@v5
