@@ -105,18 +105,6 @@
 <section id="{{ s.id }}" data-part="{{ p.id }}">
   <h2>{{ s.title }}</h2>
 
-  {% if s.brief %}
-  <div class="brief">
-    <p class="lede">{{ s.brief.summary }}<sup class="mark">†</sup></p>
-    {% if s.brief.questions %}
-    <div class="consider">
-      <span class="label">To consider</span>
-      <ol>{% for q in s.brief.questions %}<li>{{ q }}</li>{% endfor %}</ol>
-    </div>
-    {% endif %}
-  </div>
-  {% endif %}
-
   {% if not s.data %}
   <p class="note">This section could not be updated ({{ s.error }}). It will try again on the next run.</p>
   {% else %}
@@ -157,7 +145,7 @@
       </tbody>
     </table></div>
     {% endif %}
-    {% if not s.brief and d.reading %}
+    {% if d.reading %}
     <ul class="reading">{% for line in d.reading %}<li>{{ line }}</li>{% endfor %}</ul>
     {% endif %}
     <details>
@@ -299,9 +287,7 @@
 </main>
 
 <footer>
-  <p><sup>†</sup> The summary and questions at the top of each section are written automatically by an
-  AI model from the items in that section, and refreshed every few hours. They can contain mistakes;
-  the items below them are the record. The horoscope is for reflection and fun.</p>
+  <p>The horoscope is calculated from real planet positions and is for reflection and fun.</p>
   <p>Compiled from ESPN, Open-Meteo, the National Weather Service, Wikipedia, Google News,
   The New York Times, The Athletic, CNBC and TechCrunch. Scores may be delayed. Headlines link to
   their publishers, and some require a subscription.</p>

@@ -63,33 +63,6 @@ the order they're listed. To hide a section without deleting it, add
 - `quotes.yaml` holds the daily quotes. Add, remove or edit any. The page
   shows one a day, in a shuffled order that changes every year.
 
-### Summaries and questions
-
-The short summary and "To consider" questions at the top of each section are
-written by an AI model. They turn on when you add **one** key as a secret in
-your repository: **Settings → Secrets and variables → Actions → New
-repository secret**.
-
-| Secret name         | Service | Cost | Where to get the key |
-|---------------------|---------|------|----------------------|
-| `ANTHROPIC_API_KEY` | Claude (Haiku 5.5) | about $1 a month at the default settings (prepaid credits) | platform.claude.com → API keys |
-| `GEMINI_API_KEY`    | Google Gemini free tier (a Flash-Lite model) | free, within Google's daily limit; Google may use free-tier requests to improve its products | aistudio.google.com → Get API key |
-
-If both are present, Claude is used (change it with `provider:` under
-`briefs:`). The model sees only the items in each section and is told not to
-add anything else, but it can still make mistakes.
-
-- Under `briefs:` at the top of `config.yaml`: `refresh_minutes` (how often
-  each summary is rewritten; the default is 120) and `questions` (the default
-  number of questions).
-- On any section: `questions:` (a number, where 0 means none),
-  `brief: false` (no summary at all), `brief_refresh_minutes` and
-  `brief_style` (extra instructions for that section only).
-- To turn them all off, set `enabled: false` under `briefs:`.
-- When the service can't be reached, the page keeps the last summary it
-  wrote. Without a key, the astrology section shows a simple built-in reading
-  instead.
-
 ### Section types
 
 | type          | shows |
@@ -110,8 +83,8 @@ length), `alerts` (true/false).
 
 **astrology**: `birth`, with `date` (YYYY-MM-DD), `time` (24-hour local
 time), `timezone`, `lat`, `lon` and an optional `label`. Planet positions are
-calculated with the PyEphem library (tropical zodiac). The reading is written
-by the summary model from those calculations.
+calculated with the PyEphem library (tropical zodiac), and the short reading
+comes from the tightest transits of the day.
 
 **markets**: `symbols` (a list of `{symbol, name}`). The symbols are Yahoo
 Finance's: `^GSPC` S&P 500, `^IXIC` Nasdaq, `^DJI` Dow, `^VIX` VIX, `^TNX`
@@ -219,7 +192,6 @@ minutes. Public repositories don't pay for these runs.
 - **Weather:** Open-Meteo, plus National Weather Service alerts
 - **History:** Wikipedia's "On this day" feed
 - **Astrology:** planet positions calculated with PyEphem
-- **Summaries and questions:** Claude or Gemini, whichever key you add
 - **Headlines:** The New York Times, The Athletic, TechCrunch and CNBC RSS
   feeds, plus Google News searches
 

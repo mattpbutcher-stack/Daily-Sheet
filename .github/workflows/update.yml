@@ -35,10 +35,6 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Collect everything and build the page
-        env:
-          # Add one of these as a repository secret to turn on the section summaries.
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python -m collector.main
 
       - uses: actions/upload-pages-artifact@v5

@@ -16,7 +16,7 @@ from pathlib import Path
 import yaml
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from . import brief, fmt, net
+from . import fmt, net
 from .sources import BUILDERS
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -141,11 +141,6 @@ def main():
                 out["stale"] = old.get("stale") or old.get("updated")
             print(f"[failed] {out['title']}: {out['error']}" + ("  (showing last good copy)" if out["data"] else ""))
         sections.append(out)
-
-    try:
-        brief.add_briefs(cfg, sections, sections_cfg, previous)
-    except Exception as e:  # noqa: BLE001 - summaries are extra; never block the page
-        print(f"[briefs] skipped: {e}")
 
     parts = []
     for sec in sections:

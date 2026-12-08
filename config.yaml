@@ -20,17 +20,6 @@ dateline_place: "Cincinnati, Ohio"
 timezone: "America/New_York"      # every time on the page uses this zone
 auto_reload_minutes: 15           # an open page reloads itself this often (0 = never)
 
-# The short summary and questions at the top of each section are written by
-# an AI model. Add ONE key as a GitHub secret (see README): ANTHROPIC_API_KEY
-# for Claude, or GEMINI_API_KEY for Google's free Gemini tier.
-briefs:
-  enabled: true
-  provider: auto                  # auto | anthropic | gemini
-  anthropic_model: "claude-haiku-5-5"
-  gemini_model: "gemini-flash-lite-latest"
-  refresh_minutes: 120            # rewrite each summary at most this often
-  questions: 2                    # default number of questions per section
-
 sections:
 
   # =================================================================== TODAY
@@ -39,7 +28,6 @@ sections:
     type: weather
     days: 5
     alerts: true
-    questions: 0
     places:
       - { name: "Cincinnati", lat: 39.1031, lon: -84.5120 }
 
@@ -52,22 +40,12 @@ sections:
       timezone: "America/New_York"
       lat: 39.7589
       lon: -84.1916
-    questions: 2
-    brief_refresh_minutes: 360
-    brief_style: >-
-      Write the summary as today's horoscope for the reader, in the second
-      person, 3-4 sentences. Base it only on the transits, Moon phase and
-      retrogrades listed, naming two or three of the tightest by planet. Warm,
-      grounded and specific; no predictions of concrete events, no fatalism.
-      The questions should be gentle prompts for reflection that fit those
-      transits.
 
   - title: "On This Day"
     type: on_this_day
     max_items: 8
     births: 3
     holidays: 0
-    brief_refresh_minutes: 720
 
   # ==================================================================== NEWS
   - title: "The New York Times"
@@ -168,11 +146,9 @@ sections:
       - { symbol: "TSLA",  name: "Tesla" }
 
   # ================================================================== SPORTS
-  # Sports summaries get one question each.
   - title: "Philadelphia"
     part: "Sports"
     type: teams
-    questions: 1
     teams:
       - { league: nfl, team: "Eagles" }
       - { league: nba, team: "76ers" }
@@ -183,7 +159,6 @@ sections:
   - title: "Ohio & Cincinnati Basketball"
     short: "Ohio Basketball"
     type: teams
-    questions: 1
     teams:
       - { league: nba,   team: "Cavaliers" }
       - { league: ncaam, team: "Cincinnati" }
@@ -206,7 +181,6 @@ sections:
     short: "Ohio Women's Hoops"
     type: teams
     hide: true
-    questions: 1
     teams:
       - { league: ncaaw, team: "Cincinnati" }
       - { league: ncaaw, team: "Xavier" }
@@ -230,7 +204,6 @@ sections:
     ranked_only: true             # games list shows only games with a ranked team
     days_back: 1
     days_ahead: 0
-    questions: 1
 
   - title: "Big East"
     type: league
@@ -239,7 +212,6 @@ sections:
     standings: true
     days_back: 1
     days_ahead: 0
-    questions: 1
 
   - title: "Big 12"
     type: league
@@ -248,7 +220,6 @@ sections:
     standings: true
     days_back: 1
     days_ahead: 0
-    questions: 1
 
   - title: "MAC"
     type: league
@@ -257,7 +228,6 @@ sections:
     standings: true
     days_back: 1
     days_ahead: 0
-    questions: 1
 
   - title: "NBA"
     type: league
@@ -265,7 +235,6 @@ sections:
     standings: true
     days_back: 1
     days_ahead: 0
-    questions: 1
 
   - title: "The Athletic"
     type: news
@@ -277,7 +246,6 @@ sections:
                 "Bearcats", "Dayton", "Big East", "Big 12", "Bengals", "Reds"]
     highlight_first: true
     max_items: 12
-    questions: 1
 
   # ---------------------------------------------------------- ANY OTHER PAGE
   # Pull headlines from any plain web page using CSS selectors. Example:

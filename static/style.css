@@ -148,22 +148,6 @@ h2 { font-size: 26px; line-height: 1.15; margin: 0 0 10px; }
 h3 { font-size: 15px; font-weight: normal; font-style: italic; margin: 18px 0 4px; }
 p { margin: 6px 0; }
 
-/* the AI-written note at the top of a section */
-.brief { margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid var(--hair); }
-.brief .lede { font-size: 19px; line-height: 1.5; margin: 0; }
-.brief .mark { font-size: 11px; margin-left: 2px; }
-.consider { margin-top: 10px; font-size: 16px; }
-.consider .label {
-  display: block;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-size: 11.5px;
-  font-weight: bold;
-  margin-bottom: 2px;
-}
-.consider ol { margin: 0; padding-left: 22px; font-style: italic; }
-.consider li { margin: 2px 0; }
-
 .small, .note, .none { font-size: 14px; color: var(--soft); }
 .note, .none { font-style: italic; }
 .alert { border: 1px solid var(--rule); padding: 5px 9px; margin: 8px 0; }
@@ -250,7 +234,6 @@ footer {
   .quote blockquote { font-size: 18.5px; }
   .contents { grid-template-columns: 1fr 1fr; }
   h2 { font-size: 23px; }
-  .brief .lede { font-size: 17.5px; }
   table.grid { font-size: 14.5px; }
   .bar .parts, .bar .row { gap: 16px; }
 }
