@@ -282,7 +282,8 @@ def build_league(sec):
 
 def _game_row(g):
     def side(s):
-        return {"name": s["name"], "rank": s["rank"], "score": s["score"] or "",
+        score = "" if g["state"] == "pre" else (s["score"] or "")  # ESPN sends 0 before tip-off
+        return {"name": s["name"], "rank": s["rank"], "score": score,
                 "winner": s["winner"] and g["state"] == "post", "record": s["record"] or ""}
     if g["state"] == "pre":
         status = fmt.clock(g["start"]) if g["time_valid"] else "TBA"

@@ -127,7 +127,7 @@
       {% else %}
       <tr>
         <td class="l team">{% if r.link %}<a href="{{ r.link }}">{{ r.team }}</a>{% else %}{{ r.team }}{% endif %}</td>
-        <td class="l">{{ r.record or '—' }}{% if r.standing %}<span class="sub">{{ r.standing }}</span>{% endif %}</td>
+        <td class="l">{{ r.record or ('' if r.standing else '—') }} {% if r.standing %}<span class="sub">{{ r.standing }}</span>{% endif %}</td>
         <td class="l">
           {% if r.live %}
             <b>NOW: <a href="{{ r.live.link }}">{{ r.live.text }}</a></b>

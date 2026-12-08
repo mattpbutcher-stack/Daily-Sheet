@@ -392,9 +392,11 @@ def poll(league, which="AP Top 25"):
         if t.get("id") and r.get("current"):
             ranks[str(t["id"])] = r["current"]
     released = fmt.parse_iso(chosen.get("date"))
+    name = chosen.get("name") or which
+    week = re.search(r"\b(Week \d+|Preseason|Final)\b", chosen.get("headline") or "", re.I)
     return {
-        "name": chosen.get("name") or which,
-        "headline": chosen.get("headline") or "",
+        "name": name,
+        "headline": f"{name}, {week.group(1)}" if week else name,
         "released": fmt.day_date(fmt.local(released)) if released else "",
         "rows": rows,
     }, ranks
