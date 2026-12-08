@@ -111,3 +111,28 @@ def today_sky(when_utc, natal, local_zone):
         "retrograde": retro,
         "aspects": hits[:8],
     }
+
+
+# ------------------------------------------------------------------ plain reading
+# A simple, traditional keyword reading used when no AI summary is available.
+VERB = {"Sun": "lights up", "Moon": "stirs", "Mercury": "sharpens", "Venus": "sweetens",
+        "Mars": "fires up", "Jupiter": "expands", "Saturn": "steadies and tests",
+        "Uranus": "shakes up", "Neptune": "softens the edges of", "Pluto": "deepens"}
+THEME = {"Sun": "your sense of self", "Moon": "your moods and needs",
+         "Mercury": "your thinking and conversations", "Venus": "your relationships and tastes",
+         "Mars": "your drive", "Jupiter": "your appetite for growth",
+         "Saturn": "your long-term commitments", "Uranus": "your need for freedom",
+         "Neptune": "your imagination", "Pluto": "your deepest motives",
+         "Ascendant": "how you come across", "Midheaven": "your work and public life"}
+TONE = {"conjunct": "head-on", "sextile": "with an opening you can take",
+        "trine": "in an easy, flowing way", "square": "with some friction to work through",
+        "opposite": "by pulling you toward balance"}
+
+
+def reading(aspects, n=3):
+    out = []
+    for a in aspects[:n]:
+        verb = VERB.get(a["transit"], "touches")
+        theme = THEME.get(a["natal"], f"your {a['natal']}")
+        out.append(f"{a['text']}: {verb} {theme}, {TONE.get(a['aspect'], '')}.")
+    return out

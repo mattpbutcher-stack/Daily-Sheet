@@ -1,12 +1,13 @@
 """Section summaries and questions, written by an AI model.
 
-Runs inside GitHub Actions with GitHub Models (free, rate-limited, no key:
-the workflow's built-in token is enough). Summaries are kept and reused
-until they are older than `refresh_minutes`, so the model is asked only a
-few dozen times a day even though the page rebuilds every 15 minutes.
+Works with either of two services; add ONE key as a GitHub secret:
+  ANTHROPIC_API_KEY  -> Claude (default model claude-haiku-5-5)
+  GEMINI_API_KEY     -> Google Gemini free tier (a Flash-Lite model)
 
-The model sees only the items already on the page, and is told to use
-nothing else.
+Summaries are kept and reused until they are older than `refresh_minutes`,
+so the model is asked only a few dozen times a day even though the page
+rebuilds every 15 minutes. The model sees only the items already on the
+page, and is told to use nothing else.
 """
 
 import json
@@ -17,9 +18,9 @@ from datetime import timedelta
 
 from . import fmt, net
 
-ENDPOINT = "https://models.github.ai/inference/chat/completions"
-FALLBACK_MODELS = ["openai/gpt-4.1-mini", "openai/gpt-4o-mini"]
-BATCH_CHARS = 9000      # material per request, well inside the free tier's limit
+ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta"
+BATCH_CHARS = 9000      # material per request
 
 SYSTEM = """You write the short notes at the top of each section of a personal daily news sheet.
 For each section you get its material. Write:
@@ -114,28 +115,18 @@ def material(section):
 
 # ------------------------------------------------------------------ model call
 
-def _ask(model, payload_sections, token):
-    user = "\n\n".join(
+def _prompt(payload_sections):
+    return "\n\n".join(
         f"### Section id: {s['id']}\nTitle: {s['title']}\nQuestions wanted: {s['n_questions']}\n"
         + (f"Special instructions: {s['style']}\n" if s.get("style") else "")
         + f"Material:\n{s['material']}"
         for s in payload_sections)
-    body = {
-        "model": model,
-        "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}],
-        "temperature": 0.3,
-        "max_tokens": 2000,
-        "response_format": {"type": "json_object"},
-    }
-    resp = net.post_json(ENDPOINT, body, headers={
-        "Authorization": f"Bearer {token}",
-        "Content-Type": "application/json",
-    })
-    choice = (resp.get("choices") or [{}])[0]
-    content = ((choice.get("message") or {}).get("content") or "").strip()
+
+
+def _parse(content):
+    content = (content or "").strip()
     if not content:
-        raise ValueError(f"empty reply (finish_reason={choice.get('finish_reason')!r}, "
-                         f"keys={list(resp)[:6]}, error={str(resp.get('error'))[:200]})")
+        raise ValueError("empty reply")
     match = re.search(r"\{.*\}", content, re.S)
     try:
         return json.loads(match.group(0) if match else content)
@@ -143,11 +134,76 @@ def _ask(model, payload_sections, token):
         raise ValueError(f"reply was not JSON: {content[:200]!r}")
 
 
+def _ask_anthropic(model, prompt, key):
+    resp = net.post_json(ANTHROPIC_URL, {
+        "model": model,
+        "max_tokens": 2500,
+        "temperature": 0.3,
+        "system": SYSTEM,
+        "messages": [{"role": "user", "content": prompt}],
+    }, headers={"x-api-key": key, "anthropic-version": "2023-06-01",
+                "content-type": "application/json"})
+    text = "".join(part.get("text", "") for part in resp.get("content") or [] if part.get("type") == "text")
+    return _parse(text)
+
+
+_gemini_model = None
+
+
+def _gemini_pick(key, wanted):
+    """Use the configured model if it exists, else the newest Flash-Lite model."""
+    global _gemini_model
+    if _gemini_model:
+        return _gemini_model
+    try:
+        listing = net.get_json(f"{GEMINI_URL}/models", params={"pageSize": 1000},
+                               headers={"x-goog-api-key": key}, retries=0)
+        names = [m["name"].split("/", 1)[-1] for m in listing.get("models", [])
+                 if "generateContent" in (m.get("supportedGenerationMethods") or [])]
+    except Exception:  # noqa: BLE001
+        names = []
+    if wanted in names or not names:
+        _gemini_model = wanted
+    else:
+        lite = [n for n in names if "flash-lite" in n and "preview" not in n and "exp" not in n]
+        def version(n):
+            nums = re.findall(r"\d+(?:\.\d+)?", n)
+            return float(nums[0]) if nums else 0.0
+        _gemini_model = max(lite, key=version) if lite else wanted
+    print(f"[briefs] using Gemini model {_gemini_model}")
+    return _gemini_model
+
+
+def _ask_gemini(model, prompt, key):
+    model = _gemini_pick(key, model)
+    resp = net.post_json(f"{GEMINI_URL}/models/{model}:generateContent", {
+        "systemInstruction": {"parts": [{"text": SYSTEM}]},
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.3, "maxOutputTokens": 2500,
+                             "responseMimeType": "application/json"},
+    }, headers={"x-goog-api-key": key, "content-type": "application/json"})
+    cands = resp.get("candidates") or [{}]
+    parts = ((cands[0].get("content") or {}).get("parts")) or []
+    return _parse("".join(p.get("text", "") for p in parts))
+
+
+def _provider(opts):
+    """Return (name, caller, model, key) for whichever key is present."""
+    anthropic = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    gemini = os.environ.get("GEMINI_API_KEY", "").strip()
+    choice = (opts.get("provider") or "auto").lower()
+    if anthropic and choice in ("auto", "anthropic", "claude"):
+        return "Claude", _ask_anthropic, opts.get("anthropic_model", "claude-haiku-5-5"), anthropic
+    if gemini and choice in ("auto", "gemini", "google"):
+        return "Gemini", _ask_gemini, opts.get("gemini_model", "gemini-flash-lite-latest"), gemini
+    return None
+
+
 def add_briefs(cfg, sections, sections_cfg, previous):
     opts = cfg.get("briefs") or {}
     if opts.get("enabled", True) is False:
         return
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GITHUB_MODELS_TOKEN")
+    provider = _provider(opts)
     now = fmt.now()
     default_refresh = int(opts.get("refresh_minutes", 120))
     default_q = int(opts.get("questions", 2))
@@ -174,9 +230,10 @@ def add_briefs(cfg, sections, sections_cfg, previous):
     if not todo:
         print("[briefs] all summaries are fresh; no model calls this run")
         return
-    if not token:
-        print("[briefs] no GITHUB_TOKEN here, so summaries were skipped (they run on GitHub)")
+    if not provider:
+        print("[briefs] no ANTHROPIC_API_KEY or GEMINI_API_KEY secret, so summaries were skipped")
         return
+    name, ask, model, key = provider
 
     batches, cur, size = [], [], 0
     for item in todo:
@@ -188,19 +245,14 @@ def add_briefs(cfg, sections, sections_cfg, previous):
     if cur:
         batches.append(cur)
 
-    models = [opts["model"]] if opts.get("model") else []
-    models += [m for m in FALLBACK_MODELS if m not in models]
     by_id = {s["id"]: s for s in sections}
     made_at = now.isoformat()
     for batch in batches:
-        result, errs = None, []
-        for model in models:
-            try:
-                result = _ask(model, batch, token)
-                break
-            except Exception as e:  # noqa: BLE001
-                errs.append(f"{model}: {e}")
-        err = " | ".join(errs)
+        result, err = None, ""
+        try:
+            result = ask(model, _prompt(batch), key)
+        except Exception as e:  # noqa: BLE001
+            err = f"{name} {model}: {e}"
         if result is None:
             print(f"[briefs] could not write summaries for {[b['id'] for b in batch]} ({err})")
             continue
@@ -215,5 +267,5 @@ def add_briefs(cfg, sections, sections_cfg, previous):
                 "made_at": made_at,
                 "as_of": fmt.clock(now),
             }
-        print(f"[briefs] wrote {len(result.get('sections') or [])} summaries for {[b['id'] for b in batch]}")
+        print(f"[briefs] {name} wrote {len(result.get('sections') or [])} summaries for {[b['id'] for b in batch]}")
         time.sleep(4)

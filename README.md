@@ -66,20 +66,29 @@ the order they're listed. To hide a section without deleting it, add
 ### Summaries and questions
 
 The short summary and "To consider" questions at the top of each section are
-written by an AI model through GitHub Models. This is free and needs no key:
-the workflow's built-in token is enough. The model is given only the items
-in that section and told not to add anything else, but it can still make
-mistakes.
+written by an AI model. They turn on when you add **one** key as a secret in
+your repository: **Settings → Secrets and variables → Actions → New
+repository secret**.
 
-- Under `briefs:` at the top of the file: `model`, `refresh_minutes` (how
-  often each summary is rewritten; the default is 120, which keeps you well
-  inside the free daily limit) and `questions` (the default number of
-  questions).
+| Secret name         | Service | Cost | Where to get the key |
+|---------------------|---------|------|----------------------|
+| `ANTHROPIC_API_KEY` | Claude (Haiku 5.5) | about $1 a month at the default settings (prepaid credits) | platform.claude.com → API keys |
+| `GEMINI_API_KEY`    | Google Gemini free tier (a Flash-Lite model) | free, within Google's daily limit; Google may use free-tier requests to improve its products | aistudio.google.com → Get API key |
+
+If both are present, Claude is used (change it with `provider:` under
+`briefs:`). The model sees only the items in each section and is told not to
+add anything else, but it can still make mistakes.
+
+- Under `briefs:` at the top of `config.yaml`: `refresh_minutes` (how often
+  each summary is rewritten; the default is 120) and `questions` (the default
+  number of questions).
 - On any section: `questions:` (a number, where 0 means none),
   `brief: false` (no summary at all), `brief_refresh_minutes` and
   `brief_style` (extra instructions for that section only).
 - To turn them all off, set `enabled: false` under `briefs:`.
-- When the model can't be reached, the page shows the last summary it wrote.
+- When the service can't be reached, the page keeps the last summary it
+  wrote. Without a key, the astrology section shows a simple built-in reading
+  instead.
 
 ### Section types
 
@@ -210,7 +219,7 @@ minutes. Public repositories don't pay for these runs.
 - **Weather:** Open-Meteo, plus National Weather Service alerts
 - **History:** Wikipedia's "On this day" feed
 - **Astrology:** planet positions calculated with PyEphem
-- **Summaries and questions:** GitHub Models (free, rate-limited)
+- **Summaries and questions:** Claude or Gemini, whichever key you add
 - **Headlines:** The New York Times, The Athletic, TechCrunch and CNBC RSS
   feeds, plus Google News searches
 

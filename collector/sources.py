@@ -475,6 +475,7 @@ def build_astrology(sec):
         "moon": sky["moon"], "phase": sky["phase"],
         "retrograde": sky["retrograde"],
         "aspects": sky["aspects"],
+        "reading": astro.reading(sky["aspects"]),
     }, []
 
 

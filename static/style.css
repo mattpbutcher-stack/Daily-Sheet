@@ -168,6 +168,8 @@ p { margin: 6px 0; }
 .note, .none { font-style: italic; }
 .alert { border: 1px solid var(--rule); padding: 5px 9px; margin: 8px 0; }
 details { margin-top: 10px; font-size: 15px; }
+ul.reading { margin: 10px 0 4px; padding-left: 20px; font-size: 16.5px; font-style: italic; }
+ul.reading li { margin: 3px 0; }
 summary { cursor: pointer; font-style: italic; }
 
 /* ---------- tables */

@@ -20,11 +20,14 @@ dateline_place: "Cincinnati, Ohio"
 timezone: "America/New_York"      # every time on the page uses this zone
 auto_reload_minutes: 15           # an open page reloads itself this often (0 = never)
 
-# The short summary and questions at the top of each section are written
-# by an AI model through GitHub Models (free, no key needed).
+# The short summary and questions at the top of each section are written by
+# an AI model. Add ONE key as a GitHub secret (see README): ANTHROPIC_API_KEY
+# for Claude, or GEMINI_API_KEY for Google's free Gemini tier.
 briefs:
   enabled: true
-  model: "openai/gpt-4.1-mini"
+  provider: auto                  # auto | anthropic | gemini
+  anthropic_model: "claude-haiku-5-5"
+  gemini_model: "gemini-flash-lite-latest"
   refresh_minutes: 120            # rewrite each summary at most this often
   questions: 2                    # default number of questions per section
 

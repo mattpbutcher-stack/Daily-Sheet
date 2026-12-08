@@ -157,6 +157,9 @@
       </tbody>
     </table></div>
     {% endif %}
+    {% if not s.brief and d.reading %}
+    <ul class="reading">{% for line in d.reading %}<li>{{ line }}</li>{% endfor %}</ul>
+    {% endif %}
     <details>
       <summary>Full birth chart and today's positions</summary>
       <div class="scroll"><table class="grid compact">
