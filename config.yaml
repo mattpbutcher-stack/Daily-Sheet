@@ -20,6 +20,79 @@ dateline_place: "Cincinnati, Ohio"
 timezone: "America/New_York"      # every time on the page uses this zone
 auto_reload_minutes: 15           # an open page reloads itself this often (0 = never)
 
+# Headlines containing any of these words are dropped from the sports news
+# sections (Sports News, The Athletic, Defector). Edit this one list to change
+# all three. Words match whole words only, so "odds" won't hit "Hodds".
+filters:
+  no_football_fantasy_gambling: &no_football_fantasy_gambling
+    # football
+    - football
+    - NFL
+    - Super Bowl
+    - quarterback
+    - QB
+    - touchdown
+    - Heisman
+    - CFP
+    - College Football Playoff
+    - bowl game
+    - Bowl
+    - Eagles
+    - Bengals
+    - Browns
+    - Steelers
+    - Ravens
+    - Chiefs
+    - Raiders
+    - Broncos
+    - Chargers
+    - Bills
+    - Dolphins
+    - Patriots
+    - Texans
+    - Colts
+    - Jaguars
+    - Titans
+    - Commanders
+    - Cowboys
+    - Packers
+    - Vikings
+    - Buccaneers
+    - Saints
+    - Falcons
+    - Seahawks
+    - 49ers
+    # fantasy
+    - fantasy
+    - DFS
+    - waiver wire
+    - start/sit
+    # gambling
+    - betting
+    - bettors
+    - best bets
+    - odds
+    - sportsbook
+    - sportsbooks
+    - parlay
+    - parlays
+    - point spread
+    - against the spread
+    - over/under
+    - player props
+    - prop bets
+    - prediction
+    - predictions
+    - DraftKings
+    - FanDuel
+    - BetMGM
+    - bet365
+    - Caesars Sportsbook
+    - promo code
+    - bonus code
+    - wager
+    - gambling
+
 sections:
 
   # =================================================================== TODAY
@@ -236,15 +309,41 @@ sections:
     days_back: 1
     days_ahead: 0
 
+  - title: "Sports News"
+    type: news
+    google_news:
+      - "76ers OR Sixers"
+      - "Phillies"
+      - "\"Philadelphia Flyers\""
+      - "\"Philadelphia Union\""
+      - "Cavaliers OR Cavs"
+      - "Xavier basketball OR Bearcats basketball OR \"Ohio State basketball\" OR \"Dayton Flyers\""
+      - "\"college basketball\""
+      - "NBA"
+      - "NHL OR MLB"
+    exclude: *no_football_fantasy_gambling
+    max_age_hours: 36
+    max_items: 15
+
   - title: "The Athletic"
     type: news
     feeds:
       - "https://www.nytimes.com/athletic/rss/news/"
     show_source: false
-    highlight: ["Eagles", "76ers", "Sixers", "Phillies", "Flyers", "Philadelphia Union",
+    exclude: *no_football_fantasy_gambling
+    highlight: ["76ers", "Sixers", "Phillies", "Flyers", "Philadelphia Union",
                 "Cavaliers", "Cavs", "Ohio State", "Buckeyes", "Xavier", "Cincinnati",
-                "Bearcats", "Dayton", "Big East", "Big 12", "Bengals", "Reds"]
+                "Bearcats", "Dayton", "Big East", "Big 12", "Reds"]
     highlight_first: true
+    max_items: 12
+
+  - title: "Defector"
+    type: news
+    feeds:
+      - "https://defector.com/feed"
+    show_source: false
+    exclude: *no_football_fantasy_gambling
+    sort: newest
     max_items: 12
 
   # ---------------------------------------------------------- ANY OTHER PAGE

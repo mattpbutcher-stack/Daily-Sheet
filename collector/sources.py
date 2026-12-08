@@ -333,8 +333,16 @@ def _same_story(a, b):
 
 
 def _matches(text, words):
+    """True if any of the words/phrases appears as a whole word (so "odds" won't hit "Hodds")."""
     t = text.lower()
-    return any(w.lower() in t for w in words)
+    for w in words:
+        w = str(w).lower().strip()
+        if not w:
+            continue
+        pattern = (r"\b" if w[0].isalnum() else "") + re.escape(w) + (r"\b" if w[-1].isalnum() else "")
+        if re.search(pattern, t):
+            return True
+    return False
 
 
 def build_news(sec):
@@ -388,9 +396,12 @@ def build_news(sec):
                 blurb = ""            # some feeds just repeat the headline
             summary = blurb if sec.get("show_summary") else ""
             blob = f"{title} {summary}"
-            if include and not _matches(blob, include):
+            tags = " ".join(tg.get("term", "") for tg in e.get("tags") or [])
+            slug = re.sub(r"[-_/]+", " ", (e.get("link") or "").split("://")[-1])
+            filter_text = f"{blob} {blurb} {tags} {slug}"   # categories and URL words count too
+            if include and not _matches(filter_text, include):
                 continue
-            if exclude and _matches(blob, exclude):
+            if exclude and _matches(filter_text, exclude):
                 continue
             key = _title_key(title)
             if key in seen:
