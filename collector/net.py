@@ -78,7 +78,8 @@ def post_json(url, payload, headers=None, timeout=90, retries=1):
     last_error = None
     for attempt in range(retries + 1):
         try:
-            r = _session().post(url, json=payload, headers=headers, timeout=timeout)
+            r = _session().post(url, json=payload, headers=headers, timeout=timeout,
+                                allow_redirects=False)
         except requests.RequestException as e:
             last_error = FetchError(f"could not reach {_host(url)} ({e.__class__.__name__})")
         else:
@@ -86,8 +87,11 @@ def post_json(url, payload, headers=None, timeout=90, retries=1):
                 try:
                     return r.json()
                 except ValueError:
+                    where = r.headers.get("location", "")
                     raise FetchError(f"{_host(url)} answered {r.status_code} with non-JSON "
-                                     f"({r.headers.get('content-type', '?')}): {r.text[:200]!r}")
+                                     f"({r.headers.get('content-type', '?')}, server="
+                                     f"{r.headers.get('server', '?')}{', location=' + where if where else ''}): "
+                                     f"{r.text[:200]!r}")
             last_error = FetchError(f"{_host(url)} answered {r.status_code}: {r.text[:160]}")
             if r.status_code not in (429, 500, 502, 503, 504):
                 raise last_error
