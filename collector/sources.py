@@ -320,7 +320,8 @@ STOP = set("a an and are as at be by for from has have in into is it its new of 
 
 
 def _words(title):
-    return {w for w in re.findall(r"[a-z0-9']+", title.lower()) if w not in STOP and len(w) > 2}
+    text = re.sub(r"['’]s\b", "", title.lower())           # Shirilla's -> shirilla
+    return {w for w in re.findall(r"[a-z0-9]+", text) if w not in STOP and len(w) > 2}
 
 
 def _same_story(a, b):
