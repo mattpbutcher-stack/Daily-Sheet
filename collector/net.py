@@ -83,7 +83,11 @@ def post_json(url, payload, headers=None, timeout=90, retries=1):
             last_error = FetchError(f"could not reach {_host(url)} ({e.__class__.__name__})")
         else:
             if r.status_code < 400:
-                return r.json()
+                try:
+                    return r.json()
+                except ValueError:
+                    raise FetchError(f"{_host(url)} answered {r.status_code} with non-JSON "
+                                     f"({r.headers.get('content-type', '?')}): {r.text[:200]!r}")
             last_error = FetchError(f"{_host(url)} answered {r.status_code}: {r.text[:160]}")
             if r.status_code not in (429, 500, 502, 503, 504):
                 raise last_error

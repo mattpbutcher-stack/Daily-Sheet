@@ -127,10 +127,22 @@ def _ask(model, payload_sections, token):
         "max_tokens": 2000,
         "response_format": {"type": "json_object"},
     }
-    resp = net.post_json(ENDPOINT, body, headers={"Authorization": f"Bearer {token}"})
-    content = resp["choices"][0]["message"]["content"]
+    resp = net.post_json(ENDPOINT, body, headers={
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "Content-Type": "application/json",
+    })
+    choice = (resp.get("choices") or [{}])[0]
+    content = ((choice.get("message") or {}).get("content") or "").strip()
+    if not content:
+        raise ValueError(f"empty reply (finish_reason={choice.get('finish_reason')!r}, "
+                         f"keys={list(resp)[:6]}, error={str(resp.get('error'))[:200]})")
     match = re.search(r"\{.*\}", content, re.S)
-    return json.loads(match.group(0) if match else content)
+    try:
+        return json.loads(match.group(0) if match else content)
+    except ValueError:
+        raise ValueError(f"reply was not JSON: {content[:200]!r}")
 
 
 def add_briefs(cfg, sections, sections_cfg, previous):
@@ -183,13 +195,14 @@ def add_briefs(cfg, sections, sections_cfg, previous):
     by_id = {s["id"]: s for s in sections}
     made_at = now.isoformat()
     for batch in batches:
-        result, err = None, None
+        result, errs = None, []
         for model in models:
             try:
                 result = _ask(model, batch, token)
                 break
             except Exception as e:  # noqa: BLE001
-                err = f"{model}: {e}"
+                errs.append(f"{model}: {e}")
+        err = " | ".join(errs)
         if result is None:
             print(f"[briefs] could not write summaries for {[b['id'] for b in batch]} ({err})")
             continue
