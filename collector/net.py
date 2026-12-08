@@ -58,6 +58,10 @@ def get(url, params=None, headers=None, timeout=20, retries=2):
         else:
             if r.status_code in (429, 500, 502, 503, 504):
                 last_error = FetchError(f"{_host(url)} answered {r.status_code}")
+                wait = r.headers.get("Retry-After", "")
+                if r.status_code == 429 and wait.isdigit() and attempt < retries:
+                    time.sleep(min(int(wait), 30))  # do what the site asks
+                    continue
             elif r.status_code >= 400:
                 raise FetchError(f"{_host(url)} answered {r.status_code}")
             else:
@@ -65,7 +69,7 @@ def get(url, params=None, headers=None, timeout=20, retries=2):
                     _cache[key] = r.content
                 return r.content
         if attempt < retries:
-            time.sleep(1.5 * (attempt + 1))
+            time.sleep(3 * (attempt + 1))
     raise last_error
 
 

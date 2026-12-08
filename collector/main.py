@@ -51,6 +51,27 @@ def load_previous(cfg):
         return {}
 
 
+def describe(kind, d):
+    """One-line summary of a section for the build log."""
+    if kind == "league":
+        parts = [f"{sum(len(day['games']) for day in d.get('days', []))} games"]
+        if d.get("poll"):
+            parts.append(f"poll of {len(d['poll']['rows'])}")
+        for g in d.get("standings") or []:
+            parts.append(f"{g['name']} standings ({len(g['rows'])})")
+        return "; ".join(parts)
+    if kind in ("news", "web"):
+        return f"{len(d.get('items', []))} headlines"
+    if kind in ("teams", "markets"):
+        rows = d.get("rows", [])
+        return f"{sum(1 for r in rows if not r.get('error'))}/{len(rows)} loaded"
+    if kind == "weather":
+        return f"{len(d.get('places', []))} place(s)"
+    if kind == "on_this_day":
+        return f"{len(d.get('events', []))} events"
+    return ""
+
+
 def run_section(sec):
     kind = sec.get("type")
     builder = BUILDERS.get(kind)
@@ -82,7 +103,11 @@ def main():
         try:
             data, notes, secs = fut.result()
             out["data"], out["notes"] = data, notes
-            print(f"[ok]     {out['title']}  ({secs:.1f}s)" + (f"  notes: {notes}" if notes else ""))
+            print(f"[ok]     {out['title']}  ({secs:.1f}s)  {describe(out['kind'], data)}"
+                  + (f"  notes: {notes}" if notes else ""))
+            for r in data.get("rows") or []:
+                if r.get("error"):
+                    print(f"           ! {r.get('team') or r.get('name')}: {r['error']}")
         except Exception as e:  # noqa: BLE001
             failures += 1
             out["error"] = str(e) or e.__class__.__name__

@@ -9,6 +9,7 @@ import calendar
 import html
 import math
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote, quote_plus, urljoin
@@ -191,8 +192,11 @@ def build_markets(sec):
             "link": f"https://finance.yahoo.com/quote/{quote(sym, safe='')}",
         }
 
-    with ThreadPoolExecutor(max_workers=6) as ex:
-        rows = list(ex.map(one, items))
+    # Yahoo limits bursts, so ask for one symbol at a time with a short pause.
+    rows = []
+    for item in items:
+        rows.append(one(item))
+        time.sleep(1.0)
     bad = [r for r in rows if r.get("error")]
     if bad and len(bad) == len(rows):
         raise net.FetchError(bad[0]["error"])
